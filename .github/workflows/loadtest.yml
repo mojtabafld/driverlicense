@@ -53,6 +53,6 @@ jobs:
         if: always()
         run: |
           { echo '## Load test, machine ${{ matrix.shard }} of ${{ inputs.runners }}: ${{ inputs.users }} visitors in all, ${{ inputs.minutes }} minutes'; echo '```'; sed -n '/checks/,$p' k6.txt | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "k6-result-${{ matrix.shard }}", path: "summary.json\nk6.txt" }
