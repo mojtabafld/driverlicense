@@ -40,7 +40,7 @@ fi
 
 echo "== the app"
 id teoripro >/dev/null 2>&1 || useradd --system --create-home --home-dir /home/teoripro --shell /usr/sbin/nologin teoripro
-if [ ! -d /opt/teoripro/.git ]; then git clone -q "$REPO" /opt/teoripro; fi
+if [ ! -d /opt/teoripro/.git ]; then git clone -q --branch deploy/production "$REPO" /opt/teoripro; fi
 chown -R teoripro:teoripro /opt/teoripro
 cd /opt/teoripro && sudo -u teoripro npm ci --omit=dev --no-audit --no-fund
 chmod +x deploy/oracle/update.sh

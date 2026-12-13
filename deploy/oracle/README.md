@@ -101,7 +101,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/   # 200
 
 ## ۷. پایان
 
-- به‌روزرسانی: سرور هر دو دقیقه GitHub را نگاه می‌کند و هر تغییرِ merge‌شده به `main` را خودش می‌گیرد و
+- به‌روزرسانی: سرور هر دو دقیقه GitHub را نگاه می‌کند و بیلد تأییدشدهٔ `deploy/production` را خودش می‌گیرد و
   برنامه را دوباره روشن می‌کند (`teoripro-update.timer`). دستی: `sudo /opt/teoripro/deploy/oracle/update.sh`.
 - لاگ‌ها: `sudo journalctl -u teoripro -f` — وضعیت: `sudo systemctl status teoripro`.
 - وقتی یکی دو روز همه‌چیز درست کار کرد، اپ و دیتابیس DigitalOcean را حذف کنید.
@@ -137,5 +137,4 @@ printf '[Service]\nEnvironment=TP_BRANCH=deploy/production\n' | sudo tee /etc/sy
 sudo systemctl daemon-reload && sudo systemctl start teoripro-update.service
 journalctl -u teoripro-update -n 5
 ```
-از این به بعد ادغام در main فقط staging را عوض می‌کند و production فقط با Promote. برگشت به حالت قبل:
-`sudo rm /etc/systemd/system/teoripro-update.service.d/branch.conf && sudo systemctl daemon-reload`.
+از این به بعد ادغام در main فقط staging را عوض می‌کند و production فقط با Promote. شاخهٔ `main` فقط سورس دارد. برای بازگشت، بیلد سالم قبلی را دوباره منتشر کنید.

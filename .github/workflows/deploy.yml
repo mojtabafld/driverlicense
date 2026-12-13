@@ -29,8 +29,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Every server file parses
         run: for f in *.js deploy/oracle/*.js scripts/*.js; do node --check "$f" || exit 1; done
-      - name: API tests
-        run: npm test
       - name: App packages
         working-directory: mobile
         run: npm ci --no-audit --no-fund
@@ -40,6 +38,8 @@ jobs:
       - name: Build the web app (/ and /app)
         working-directory: mobile
         run: npm run build:web && npm run build:web-app
+      - name: API tests
+        run: npm test
       - name: The main pages in a browser
         run: |
           npm i --no-save --no-audit --no-fund playwright@1.63.0
@@ -51,7 +51,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # one commit holding the code and the web app built from it, with no history (the server fetches only it)
           git checkout -q --orphan staging-build
-          git add -A app-web app-web-app
+          test -s app-web/index.html && test -s app-web-app/index.html
+          git add -f -A -- app-web app-web-app
           git add -u
           git commit -q -m "Staging build of ${GITHUB_SHA::7}" -m "Built and tested by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from main ${GITHUB_SHA}."
           git push -q -f origin HEAD:refs/heads/deploy/staging
