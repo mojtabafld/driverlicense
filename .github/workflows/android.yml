@@ -203,7 +203,7 @@ jobs:
         run: node scripts/play-signing-cert.js app.bitlane.teoripro "$GITHUB_RUN_NUMBER"
 
       # A copy for the run page only; the release below is what counts, so a full artifact storage quota does not stop it.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
           name: ${{ env.TAG }}-apk

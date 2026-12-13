@@ -9,7 +9,7 @@ import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions, typ
 
 import type { Attempt } from '@/lib/bank';
 import { PROVE_BANK, PROVE_PICS } from '@/lib/config';
-import { faNum, isExamMode, lessonNumber, mistakeIds, passEstimate, pctOf, randomIds, shuffle } from '@/lib/logic';
+import { faNum, examAttempts, lessonNumber, mistakeIds, passEstimate, pctOf, randomIds, shuffle } from '@/lib/logic';
 import { RTL, t as fmt, tr } from '@/lib/i18n';
 import { loadPromoSeen, savePromoSeen } from '@/lib/prefs';
 import { usePromoGate } from '@/lib/promo-gate';
@@ -210,7 +210,7 @@ export default function Home() {
   // screen growing to a comfortable one), and the statistics and the latest tests come in under it; closing, the page
   // goes back to its top and all of it moves back.
   const { user, attempts, bank, premium } = useApp();
-  const exams = attempts.filter(a => a.mode !== 'lesson');
+  const exams = examAttempts(attempts);
   const ins = useSafeAreaInsets(), chartBox = useRef<View>(null);
   const [view, setView] = useState(false), [grow, setGrow] = useState<[number, number] | null>(null), [hint, setHint] = useState(0);
   // The latest tests' card in the chart view, and whether the page is at its end (the hint plays once each time it gets there).
@@ -288,9 +288,6 @@ export default function Home() {
   // (ARC: the card's padding and edge, its head (a title over a line; one short row at the densest level), the chart and
   // its legend under it; the line with «مرور» under the chart is gone since 2026-10-29)
   const est = passEstimate(attempts);
-  // The progress chart: only the tests like the real one (random, new, the warm-up's), the ones the chance of passing is
-  // reckoned from, so the two agree (Mojtaba 2026-11-29: practising mistakes showed high bars while the chance stayed 0).
-  const realExams = exams.filter(a => isExamMode(a.mode));
   const chartNeed = ARC
     ? (readinessPad - 2) * 2 + 2 + 25 + 4 + (tighter ? 30 : small ? 33 : 37) + (compact ? 8 : 12) * 3 + 1 + chartMin + 18  // (the head, the line under it, the dots, their dates)  // (the trend chart's head, the chart, its dates)
     : (tighter ? 20 : compact ? 24 : 32) + 2 + 24 + (compact ? 8 : 12) + chartMin + (noHint ? 0 : 8 + 40);
@@ -370,7 +367,7 @@ export default function Home() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T numberOfLines={1} style={{ ...titleStyle, fontSize: narrowRow ? 15.5 : 17 }}>احتمال قبولی</T>
-                  <T numberOfLines={2} style={{ fontSize: 13.5, lineHeight: 21, color: cardInk, opacity: 0.72 }}>{tr('بعد از اولین آزمون تخمین زده می‌شود.')}</T>
+                  <T numberOfLines={2} style={{ fontSize: 13.5, lineHeight: 21, color: cardInk, opacity: 0.72 }}>{RTL ? 'برای محاسبه احتمال قبولی، اولین آزمون خود را انجام دهید.' : tr('بعد از اولین آزمون تخمین زده می‌شود.')}</T>
                 </View>
               </View>
               {tryout ? <ArcButton label={tr('اولین آزمون را بدهید (۵ سؤال)')} onPress={startTryout} icon="play" variant="accent" /> : null}
@@ -454,7 +451,7 @@ export default function Home() {
       <Pressable onPress={ARC ? undefined : () => setPicked(null)} style={{ flex: 1 }} accessible={false}>
       <Card testID="home-progress" style={ARC ? { flex: 1, gap: compact ? 10 : 14, padding: readinessPad + 4, paddingVertical: readinessPad - 2 } /* (as the chance-of-passing card: Mojtaba 2026-11-17) */ : { flex: 1, gap: compact ? 8 : 12, padding: tighter ? 10 : compact ? 12 : 16 }}>
         {/* (main site since 2026-11-17: the trend chart, ui/trend-chart.tsx; Mojtaba picked it of three) */}
-        {ARC ? <TrendChart attempts={realExams} minH={chartMin} compact={compact} onOpen={openAttempt} title={{ ...titleStyle, fontSize: narrowRow ? 15.5 : 17 }} big={(tighter ? 23 : small ? 25 : 28) + (dark ? 2 : 0)} /* (a little smaller than the chance card's: Mojtaba 2026-11-17) */ ink={cardInk} /> : <>
+        {ARC ? <TrendChart attempts={exams} minH={chartMin} compact={compact} onOpen={openAttempt} title={{ ...titleStyle, fontSize: narrowRow ? 15.5 : 17 }} big={(tighter ? 23 : small ? 25 : 28) + (dark ? 2 : 0)} /* (a little smaller than the chance card's: Mojtaba 2026-11-17) */ ink={cardInk} /> : <>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <T style={{ fontWeight: '700', fontSize: 16 }}>نمودار پیشرفت</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -463,7 +460,7 @@ export default function Home() {
             <View style={{ width: 14, borderTopWidth: 2, borderStyle: 'dashed', borderColor: c.forest, marginRight: 4 }} /><T style={{ color: c.muted, fontSize: 12 }}>حد قبولی</T>
           </View>
         </View>
-        <ProgressChart fill minH={low ? 40 : chartMin} noHint={noHint} noNote={low} noLegend={tiniest} attempts={attempts} onOpen={openAttempt} sel={picked} onSel={setPicked} onBlank={ARC ? () => {} : undefined} />
+        <ProgressChart fill minH={low ? 40 : chartMin} noHint={noHint} noNote={low} noLegend={tiniest} attempts={exams} onOpen={openAttempt} sel={picked} onSel={setPicked} onBlank={ARC ? () => {} : undefined} />
         </>}
       </Card>
       </Pressable>
@@ -473,7 +470,7 @@ export default function Home() {
       {/* Under the chart, the sections after fonts.google.com/knowledge (topics, the chapter you are on, a featured guide,
           the glossary; ui/home-knowledge.tsx), the page scrolling to them (Mojtaba 2026-11-08); not in the chart view. */}
       {/* The tests' statistics, under the progress chart (Mojtaba 2026-11-17; above it, under the chance of passing, before) */}
-      {ARC && !view ? <TestStats attempts={realExams} dense={compact} noHead={tighter} noFacts={tiniest} first={2} /> : null}
+      {ARC && !view ? <TestStats attempts={exams} dense={compact} noHead={tighter} noFacts={tiniest} first={2} /> : null}
       {/* (no «everything in Teoripro» cards at the page's foot since 2026-11-27, Mojtaba) */}
       {/* The chart view: the statistics and the latest tests, coming in under the chart; a row opens its test. */}
       {grow ? (
