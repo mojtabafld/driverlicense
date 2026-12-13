@@ -16,7 +16,8 @@ During an exam, double-tap (or select) a Danish word to see its Persian meaning 
 ## Run locally
 
 ```bash
-npm install
+npm ci
+npm run build:web  # generates both web apps from mobile/ on a source checkout
 npm start          # http://localhost:3000
 ```
 
@@ -31,7 +32,7 @@ Accounts are stored in `data/db.json` when `DATABASE_URL` is not set.
   and a dev PostgreSQL database in region `fra`.
 - For the AI lessons: an Anthropic API key from [console.anthropic.com](https://console.anthropic.com)
   with credit on the account.
-- Optional for local work: Node.js 20 or newer, and Python 3 to rebuild the question data.
+- Optional for local work: Node.js 22.18 or newer (including TypeScript test support), and Python 3 to rebuild the question data.
 
 ### Steps
 
@@ -140,6 +141,8 @@ dashboard); THE SCENE, the question's own scene; MUST BE CLEARLY VISIBLE / MUST 
 (flat vector, the official Danish sign designs, right-hand traffic, no text but what a sign carries). When a prompt
 changes, the build marks it changed so its picture is made again. The statements are shown in a fixed order of their own (a
 shuffle seeded by the question's number), so the right ones are not always the first.
+
+For an existing DigitalOcean app, set the build command to `npm ci --omit=dev && npm run build:web` in the dashboard before deploying from source. Only release branches include compiled web files.
 
 ## Mobile app
 

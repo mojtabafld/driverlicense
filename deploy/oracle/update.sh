@@ -11,7 +11,7 @@
 # (.github/workflows/deploy.yml); «Promote to production» (promote.yml) copies what staging runs to deploy/production.
 # Which instance this is, from the unit (Environment=…), production's as before when nothing is set:
 #   TP_DIR      the checkout                 /opt/teoripro
-#   TP_BRANCH   the branch it follows        main (deploy/production once production follows the builds)
+#   TP_BRANCH   the branch it follows        deploy/production
 #   TP_SERVICE  its systemd unit             teoripro
 #   TP_ENV      its settings (for its PORT)  /etc/teoripro/env
 # Only the newest commit is fetched (--depth 1), and after a good update the old ones are let go (git gc), so the
@@ -19,13 +19,16 @@
 # (All of it in main(), read whole before it runs: the reset below rewrites this very file.)
 set -euo pipefail
 main() {
-  local DIR=${TP_DIR:-/opt/teoripro} BRANCH=${TP_BRANCH:-main} SERVICE=${TP_SERVICE:-teoripro} ENVF=${TP_ENV:-/etc/teoripro/env}
+  local DIR=${TP_DIR:-/opt/teoripro} BRANCH=${TP_BRANCH:-deploy/production} SERVICE=${TP_SERVICE:-teoripro} ENVF=${TP_ENV:-/etc/teoripro/env}
   cd "$DIR"
   # (git as the app's user, who owns the folder: git refuses a folder owned by someone else)
   g() { sudo -u teoripro git "$@"; }
   local BAD="$DIR/data/.bad-version" PORT now new
   PORT=$(grep -oP '^PORT=\K[0-9]+' "$ENVF" 2>/dev/null || echo 3000)
   g fetch -q --depth 1 origin "$BRANCH"
+  # A source-only checkout would pass the database check but return 404 on both pages.
+  g cat-file -e FETCH_HEAD:app-web/index.html
+  g cat-file -e FETCH_HEAD:app-web-app/index.html
   now=$(g rev-parse HEAD); new=$(g rev-parse FETCH_HEAD)
   [ "$now" = "$new" ] && return 0
   [ -f "$BAD" ] && [ "$(cat "$BAD")" = "$new" ] && return 0

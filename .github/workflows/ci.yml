@@ -1,12 +1,4 @@
-# Checks on every pull request (Mojtaba 2026-10-31), before anything is merged into main, which the server takes
-# in by itself every 2 minutes (deploy/oracle/update.sh, which also rolls back a version that does not start):
-#   server: every .js file parses, the server starts on its own (a file database, no keys) and answers
-#           /api/health, /api/config and the web app's page;
-#           and its packages have no known high-severity hole (npm audit);
-#   app:    the app's TypeScript compiles (mobile/, tsc --noEmit);
-#   tests:  the server's API tests (test/*.test.js), and with the web app built from this very code, its main pages in
-#           a real browser (test/e2e; Mojtaba 2026-11-15, «CI/CD کامل»).
-# A red run means: do not merge.
+# Test the API without prebuilt files. Check both web builds in the app job.
 name: CI
 
 on:
@@ -42,7 +34,6 @@ jobs:
           for i in $(seq 1 30); do curl -sf localhost:3999/api/health >/dev/null && break; sleep 1; done
           curl -sf localhost:3999/api/health | tee /dev/stderr | grep -q '"db":true'
           curl -sf localhost:3999/api/config >/dev/null
-          curl -sf -o /dev/null localhost:3999/
           echo "OK"
       - if: failure()
         run: cat $RUNNER_TEMP/server.log || true
@@ -68,6 +59,14 @@ jobs:
           npm ci --no-audit --no-fund
           npm i --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
+      - name: Smoke test both freshly built pages
+        working-directory: .
+        run: |
+          PORT=3999 DB_FILE=$RUNNER_TEMP/web-db.json node server.js &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS -o /dev/null localhost:3999/
+          curl -fsS -o /dev/null localhost:3999/app/
       - name: The main pages in a browser
         working-directory: .
         run: npm run test:e2e

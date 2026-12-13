@@ -5,6 +5,7 @@
   "description": "Danish driving theory test practice (category B) with Persian translations, accounts and progress tracking.",
   "main": "server.js",
   "scripts": {
+    "build:web": "npm --prefix mobile ci --include=dev && npm --prefix mobile run build:web && npm --prefix mobile run build:web-app",
     "start": "node server.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "node --test test/e2e/*.test.js"

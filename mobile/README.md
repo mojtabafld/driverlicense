@@ -45,11 +45,7 @@ npx expo start            # scan the QR code with Expo Go (iOS/Android), or pres
   `npx eas-cli@latest build --profile development --platform ios`.
 
 ## Web version on the site
-The web build is served by the main server at **https://teori.bitlane.app/app** (the site itself is unchanged).
-After changing the app, rebuild it and commit `app-web/`:
-```bash
-cd mobile && npm run build:web     # writes ../app-web (base URL /app)
-```
+Both web builds are generated in CI. Keep them out of source commits. From the repository root, run `npm run build:web` to install the mobile dependencies and build both `/` and `/app/` locally.
 On the web the app talks to the server it is opened from.
 
 ## Checks
