@@ -38,12 +38,12 @@ test('small estimates and their scores stay distinct on the gauge', async () => 
     assert.equal(correct, k);
     assert.equal(n, 25);
     assert.ok(prob > 0 && prob < 1);
-    assert.doesNotMatch(chancePercent(prob, 'fa'), /^(۰٪|۱۰۰٪|–)$/);
+    assert.equal(chancePercent(prob, 'fa') === '۰٪', prob < 0.01);
   }
   const estimate = k => estimateFromExams([attempt('random', k)], 25).prob;
-  assert.equal(chancePercent(estimate(9), 'fa'), '۰٫۴٪');
-  assert.equal(chancePercent(estimate(5), 'fa'), '<۰٫۱٪');
-  assert.equal(chancePercent(estimate(9), 'da'), '0,4%');
+  assert.equal(chancePercent(estimate(9), 'fa'), '۰٪');
+  assert.equal(chancePercent(estimate(5), 'fa'), '۰٪');
+  assert.equal(chancePercent(estimate(9), 'da'), '0%');
   assert.equal(chancePercent(estimate(20), 'en'), '28%');
 });
 
@@ -56,4 +56,16 @@ test('near certainty, exact endpoints, missing data and mixed histories', async 
   const est = estimateFromExams([attempt('random', 25), attempt('lesson', 25), attempt('new', 3, 5)], 25);
   assert.equal(est.correct, 23);
   assert.equal(est.n, 25);
+});
+
+test('the arc and label show zero strictly below one percent, before rounding', async () => {
+  const {displayedChance, chancePercent} = await stats;
+  for (const p of [0, 0.001, 0.0095, 0.00999999]) {
+    assert.equal(displayedChance(p), 0);
+    assert.equal(chancePercent(p, 'fa'), '۰٪');
+    assert.equal(chancePercent(p, 'en'), '0%');
+  }
+  assert.equal(displayedChance(0.01), 0.01);
+  assert.equal(chancePercent(0.01, 'fa'), '۱٪');
+  assert.equal(chancePercent(0.011, 'fa'), '۱٫۱٪');
 });

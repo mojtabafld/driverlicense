@@ -10,7 +10,7 @@ import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions, typ
 import type { Attempt } from '@/lib/bank';
 import { PROVE_BANK, PROVE_PICS } from '@/lib/config';
 import { faNum, examAttempts, lessonNumber, mistakeIds, passEstimate, pctOf, randomIds, shuffle } from '@/lib/logic';
-import { chancePercent } from '@/lib/exam-stats';
+import { chancePercent, displayedChance } from '@/lib/exam-stats';
 import { UI_LANG, RTL, t as fmt, tr } from '@/lib/i18n';
 import { loadPromoSeen, savePromoSeen } from '@/lib/prefs';
 import { usePromoGate } from '@/lib/promo-gate';
@@ -408,7 +408,7 @@ export default function Home() {
               the 5-question tryout) */}
         </> : <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View><Ring value={est ? est.prob : 0} size={tighter ? 62 : compact ? 74 : 96} stroke={compact ? 8 : 9} color={probColor} label={est ? '\u2066' + chancePercent(est.prob, UI_LANG) + '\u2069' : '–'} /></View>
+          <View><Ring value={est ? displayedChance(est.prob) : 0} size={tighter ? 62 : compact ? 74 : 96} stroke={compact ? 8 : 9} color={probColor} label={est ? '\u2066' + chancePercent(est.prob, UI_LANG) + '\u2069' : '–'} /></View>
           <View style={{ flex: 1, flexShrink: 1, gap: compact ? 4 : 6, alignItems: 'flex-start' }}>
             <T style={{ fontWeight: '800', fontSize: 17 }}>احتمال قبولی</T>
             <Pill text={probWord} fg={probColor} bg={probSoft} />
