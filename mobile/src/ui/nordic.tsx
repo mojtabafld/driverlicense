@@ -28,10 +28,15 @@ export function useNordic() {
     if ((Math.max(fg, bgLum) + 0.05) / (Math.min(fg, bgLum) + 0.05) >= 4.5) break;
     link = mix(theme.link, ink, step / 10);
   }
-  const onAccent = textOn(accent, theme.accentText);
-  const edge = mix(accent, luminance(onAccent) > 0.5 ? '#000000' : '#ffffff', 0.09);
+  const onAccent = dark ? textOn(accent, theme.accentText) : '#ffffff';
+  // Keep the palette hue and give white text at least 4.5:1 on the lighter stop.
+  let button = accent;
+  for (let i = 1; !dark && i <= 20 && 1.05 / (luminance(button) + 0.05) < 4.5; i++) {
+    button = mix(accent, '#000000', i / 20);
+  }
+  const edge = mix(button, luminance(onAccent) > 0.5 ? '#000000' : '#ffffff', 0.09);
   return {
-    dark, ink, accent, link, onAccent, edge, panel, disk,
+    dark, ink, accent, link, button, onAccent, edge, panel, disk,
     background: [mix(theme.bg, accent, 0.025), mix(theme.bg, accent, 0.075)] as const,
     line: mix(theme.line, accent, 0.12), tile: mix(surface, accent, 0.09),
     track: mix(surface, accent, dark ? 0.23 : 0.17),
@@ -51,10 +56,10 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
       accessibilityState={{ disabled, expanded: open }} accessibilityLabel={title}
       onPress={() => { tap(); if (!test.randomLeft && !demo) test.startWith(0); else setOpen(true); }}
       style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
-      <LinearGradient colors={[c.accent,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
+      <LinearGradient colors={[c.button,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
         style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 }}>
         <View style={{width: 28}} />
-        <T raw style={{ flex: 1, textAlign: 'center', fontWeight: '800', color: c.onAccent, fontSize: Math.min(25,height * 0.4), lineHeight: 34 }}>{title}</T>
+        <T raw testID="start-test-label" style={{ flex: 1, textAlign: 'center', fontWeight: '800', color: c.onAccent, fontSize: Math.min(25,height * 0.4), lineHeight: 34 }}>{title}</T>
         <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={c.onAccent} size={28} />
       </LinearGradient>
     </Pressable>
@@ -85,8 +90,24 @@ export function NordicIcon({ name, color, size=26, active=false }: { name:string
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
     {name==='index' ? <Path fill={active?color:'none'} d="M3 10 12 2.5 21 10V21H14.6V14H9.4V21H3Z"/>
       : name==='exam' ? <><Circle cx={12} cy={12} r={9.5}/><Circle cx={12} cy={12} r={2.6}/><Path d="M2.8 10.1 9.5 11.6M21.2 10.1 14.5 11.6M12 14.6V21.5"/></>
+      : name==='clock' ? <><Circle cx={12} cy={12} r={9.5}/><Path d="M12 6V12L16 14"/></>
       : name==='learn' ? <Path d="M12 5Q7 2 2 4V20Q7 18 12 21Q17 18 22 20V4Q17 2 12 5V21"/>
       : name==='warning' ? <Path d="M10.2 4Q12 1 13.8 4L22 18Q23 21 20 21H4Q1 21 2 18ZM12 9V13M12 17V17.2"/>
       : <><Circle cx={12} cy={7} r={4.5}/><Path d="M3 21C3 11 21 11 21 21Z"/></>}
   </Svg>;
+}
+
+export function NordicAction({prefix="home",name,label,count,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
+  const c = useNordic(), size = compact ? 42 : 54;
+  return <Pressable accessibilityRole="button" testID={prefix+'-'+name} onPress={()=>{tap();onPress();}}
+    style={({pressed})=>({flex:1,borderRadius:20,borderWidth:1,borderColor:c.line,alignItems:'center',
+      backgroundColor:c.tile,opacity:pressed?0.7:1,paddingVertical:compact?7:10,paddingHorizontal:6,justifyContent:'center',gap:4})}>
+    <View style={{width:size,height:size,backgroundColor:c.disk,borderRadius:size/2,alignItems:'center',justifyContent:'center'}}>
+      <NordicIcon name={name} size={size*0.6} color={c.link}/>
+    </View>
+    <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:compact?16:18,fontWeight:'800',color:c.ink,lineHeight:compact?19:22}}>{label}</T>
+    {count!=null && <View style={{paddingHorizontal:18,borderRadius:16,backgroundColor:c.disk}}>
+      <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
+    </View>}
+  </Pressable>;
 }

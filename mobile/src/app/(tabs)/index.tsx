@@ -18,26 +18,11 @@ import { BellButton } from '@/ui/bell-button';
 import { TestStats } from '@/ui/chart-view';
 import { T, tap } from '@/ui/kit';
 import { useNewTest } from '@/ui/new-test';
-import { copy, direction, NordicIcon, NordicStart, useNordic } from '@/ui/nordic';
+import { copy, direction, NordicAction, NordicStart, useNordic } from '@/ui/nordic';
 import { PassGauge } from '@/ui/pass-gauge';
 import { PasskeyOffer } from '@/ui/passkey-offer';
 import { TAB_BAR_H } from '@/ui/tabs/tab-look';
 import { TrendChart } from '@/ui/trend-chart';
-
-function Action({name,label,count,onPress,compact}:{name:'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
-  const c = useNordic(), size = compact ? 42 : 54;
-  return <Pressable accessibilityRole="button" testID={'home-'+name} onPress={()=>{tap();onPress();}}
-    style={({pressed})=>({flex:1,borderRadius:20,borderWidth:1,borderColor:c.line,alignItems:'center',
-      backgroundColor:c.tile,opacity:pressed?0.7:1,paddingVertical:compact?7:10,paddingHorizontal:6,justifyContent:'center',gap:4})}>
-    <View style={{width:size,height:size,backgroundColor:c.disk,borderRadius:size/2,alignItems:'center',justifyContent:'center'}}>
-      <NordicIcon name={name} size={size*0.6} color={c.link}/>
-    </View>
-    <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:compact?16:18,fontWeight:'800',color:c.ink,lineHeight:compact?19:22}}>{label}</T>
-    {count!=null && <View style={{paddingHorizontal:18,borderRadius:16,backgroundColor:c.disk}}>
-      <T raw testID={'home-count-'+name} style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
-    </View>}
-  </Pressable>;
-}
 
 export default function Home() {
   const c = useNordic(), ins = useSafeAreaInsets(), {width,height} = useWindowDimensions();
@@ -123,8 +108,8 @@ export default function Home() {
         <ActivityList attempts={exams} limit={3} title="آخرین آزمون‌ها" allHref="/history"/>
       </> : <>
         <View style={{flexDirection:'row',gap:13,minHeight:compact?120:Math.min(165,available*0.195)}}>
-          <Action compact={compact} name="learn" count={finished} label={copy('Continue\nlesson','ادامهٔ درس','Fortsæt\nlektion')} onPress={resume}/>
-          <Action compact={compact} name="warning" label={copy('Review\nmistakes','مرور اشتباهات','Gennemgå\nfejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
+          <NordicAction compact={compact} name="learn" count={finished} label={copy('Continue\nlesson','ادامهٔ درس','Fortsæt\nlektion')} onPress={resume}/>
+          <NordicAction compact={compact} name="warning" label={copy('Review\nmistakes','مرور اشتباهات','Gennemgå\nfejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
         </View>
       </>}
     </ScrollView>
