@@ -38,10 +38,17 @@ after(async () => {
 });
 
 // A page of the app as a signed-in guest in the given language, with every page error collected.
-async function open(pathname, ui = 'fa', scheme) {
+async function createGuest() {
   const r = await fetch(`${B}/api/guest`, { method: 'POST', headers: { 'x-client': 'app' } });
   assert.equal(r.status, 200, 'guest');
   const { token } = await r.json();
+  return token;
+}
+
+// The three read-only mock history cases share a guest, each with its own browser storage.
+let dashboardGuest;
+async function open(pathname, ui = 'fa', scheme) {
+  const token = scheme ? await (dashboardGuest ??= createGuest()) : await createGuest();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.addInitScript(([t, u]) => {
     localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
