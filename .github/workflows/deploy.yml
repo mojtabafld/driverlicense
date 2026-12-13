@@ -29,8 +29,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Every server file parses
         run: for f in *.js deploy/oracle/*.js scripts/*.js; do node --check "$f" || exit 1; done
-      - name: API tests
-        run: npm test
       - name: App packages
         working-directory: mobile
         run: npm ci --no-audit --no-fund
@@ -40,6 +38,8 @@ jobs:
       - name: Build the web app (/ and /app)
         working-directory: mobile
         run: npm run build:web && npm run build:web-app
+      - name: API tests
+        run: npm test
       - name: The main pages in a browser
         run: |
           npm i --no-save --no-audit --no-fund playwright@1.63.0
