@@ -7,19 +7,35 @@ import { RTL, UI_LANG, tr } from '@/lib/i18n';
 import { faNum, SIZES } from '@/lib/logic';
 import { T, tap } from './kit';
 import { Icon } from './icon';
-import { useIsDark } from './theme';
+import { mix, rgba } from './palette';
+import { luminance, textOn } from './tabs/tab-look';
+import { useColors, useIsDark } from './theme';
 import type { NewTest } from './new-test';
 
 export const copy = (en: string, fa: string, da: string) => UI_LANG === 'fa' ? fa : UI_LANG === 'da' ? da : en;
 export const direction = RTL ? 'rtl' : 'ltr';
+// Keep the Nordic layout while deriving every surface from the account palette.
 export function useNordic() {
-  const dark = useIsDark();
+  const dark = useIsDark(), theme = useColors();
+  const { accent, text: ink, surface } = theme;
+  const panel = mix(surface, accent, dark ? 0.045 : 0.02);
+  const disk = mix(surface, accent, 0.16);
+  // Retain the hue on tinted badges, darkening or lightening only as needed.
+  let link = theme.link;
+  const bgLum = luminance(disk);
+  for (let step = 1; step <= 10; step++) {
+    const fg = luminance(link);
+    if ((Math.max(fg, bgLum) + 0.05) / (Math.min(fg, bgLum) + 0.05) >= 4.5) break;
+    link = mix(theme.link, ink, step / 10);
+  }
+  const onAccent = textOn(accent, theme.accentText);
+  const edge = mix(accent, luminance(onAccent) > 0.5 ? '#000000' : '#ffffff', 0.09);
   return {
-    dark, ink: dark ? '#f5f9ff' : '#081737', muted: dark ? '#c1d5eb' : '#415475',
-    blue: dark ? '#45acff' : '#075aff', line: dark ? '#254a66' : '#cddffd',
-    bg: dark ? '#051b2a' : '#eff5ff', panel: dark ? '#0d283b' : '#f8fbff',
-    tile: dark ? '#102e43' : '#dfeeff', disk: dark ? '#183f61' : '#c9e2ff',
-    track: dark ? '#426988' : '#ccdeff',
+    dark, ink, accent, link, onAccent, edge, panel, disk,
+    background: [mix(theme.bg, accent, 0.025), mix(theme.bg, accent, 0.075)] as const,
+    line: mix(theme.line, accent, 0.12), tile: mix(surface, accent, 0.09),
+    track: mix(surface, accent, dark ? 0.23 : 0.17),
+    scrim: rgba(mix('#000000', accent, 0.14), 0.55),
   };
 }
 
@@ -35,15 +51,15 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
       accessibilityState={{ disabled, expanded: open }} accessibilityLabel={title}
       onPress={() => { tap(); if (!test.randomLeft && !demo) test.startWith(0); else setOpen(true); }}
       style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
-      <LinearGradient colors={['#0764ff', '#004cf2']} start={{x:0,y:0}} end={{x:1,y:1}}
+      <LinearGradient colors={[c.accent,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
         style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 }}>
         <View style={{width: 28}} />
-        <T raw style={{ flex: 1, textAlign: 'center', fontWeight: '800', color: '#fff', fontSize: Math.min(25,height * 0.4), lineHeight: 34 }}>{title}</T>
-        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color="#fff" size={28} />
+        <T raw style={{ flex: 1, textAlign: 'center', fontWeight: '800', color: c.onAccent, fontSize: Math.min(25,height * 0.4), lineHeight: 34 }}>{title}</T>
+        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={c.onAccent} size={28} />
       </LinearGradient>
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'#00143088',paddingTop:ins.top+10}}>
+      <View style={{flex:1,justifyContent:'flex-end',backgroundColor:c.scrim,paddingTop:ins.top+10}}>
         <Pressable accessibilityLabel={tr('بستن')} onPress={close} style={{position:'absolute',top:0,bottom:0,left:0,right:0}} />
         <ScrollView style={{flexGrow:0, width:'100%',maxWidth:540,alignSelf:'center',backgroundColor:c.panel,borderTopLeftRadius:26,borderTopRightRadius:26}}
           contentContainerStyle={{padding:20,paddingBottom:ins.bottom+20,gap:9,direction}}>
@@ -54,10 +70,10 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
           {[...SIZES].reverse().map(n => <Pressable key={n} accessibilityRole="button" testID={`start-${n}`} onPress={()=>choose(n)}
             style={({pressed})=>({borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:13,backgroundColor:pressed?c.disk:c.tile})}>
             <T raw style={{fontWeight:'700',color:c.ink}}>{copy(n+' questions', faNum(n)+' سؤال', n+' spørgsmål')}</T>
-            <Icon name={test.randomLeft?'chevronLeft':'lock'} size={21} color={c.blue}/>
+            <Icon name={test.randomLeft?'chevronLeft':'lock'} size={21} color={c.link}/>
           </Pressable>)}
           {demo && <Pressable accessibilityRole="button" style={{padding:10}} onPress={()=>{close();demo();}}>
-            <T raw style={{color:c.blue,textAlign:'center',fontWeight:'700'}}>{copy('Try 5 free questions','آزمون آزمایشی رایگان (۵ سؤال)','Prøv 5 gratis spørgsmål')}</T>
+            <T raw style={{color:c.link,textAlign:'center',fontWeight:'700'}}>{copy('Try 5 free questions','آزمون آزمایشی رایگان (۵ سؤال)','Prøv 5 gratis spørgsmål')}</T>
           </Pressable>}
         </ScrollView>
       </View>

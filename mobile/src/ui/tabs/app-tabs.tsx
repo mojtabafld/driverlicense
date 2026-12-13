@@ -24,7 +24,7 @@ function Bar() {
     }}>
       {TABS.map(t=>{
         const active = path===t.href || (t.href!=='/' && path.startsWith(t.href+'/'));
-        const color = active ? c.blue : c.ink;
+        const color = active ? c.link : c.ink;
         return <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{selected:active}}
           accessibilityLabel={labels[t.name]} testID={'nav-'+t.name}
           onPress={()=>{tap(); if(!active) router.navigate(t.href);}}
