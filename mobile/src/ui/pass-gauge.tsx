@@ -1,92 +1,32 @@
-// Pass probability and observed answers share a window but measure different things.
-import { View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
-
-import { RTL, UI_LANG } from '@/lib/i18n';
+import { View } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { chancePercent, displayedChance } from '@/lib/exam-stats';
-import { faNum } from '@/lib/logic';
-import { Icon, type IconName } from './icon';
+import { UI_LANG } from '@/lib/i18n';
 import { T } from './kit';
-import { mix } from './palette';
-import { useColors, useIsDark } from './theme';
+import { copy, useNordic } from './nordic';
 
-const READY = 0.7;
-const ZONES: { from: number; to: number; icon: IconName }[] = [
-  { from: 0, to: 0.5, icon: 'learn' },
-  { from: 0.5, to: 0.7, icon: 'exam' },
-  { from: 0.7, to: 1, icon: 'check' },
-];
-
-export function PassGauge({ value, correct, total, verdict, verdictColor, verdictSoft, small }: {
-  value: number; correct: number; total: number; verdict: string; verdictColor: string; verdictSoft: string; small?: boolean }) {
-  const c = useColors(), dark = useIsDark(), { width } = useWindowDimensions();
-  // the arc's size: as the mockup's 300 × 176, smaller on a narrow or short screen
-  const W = Math.min(small ? 250 : 300, width - 72), S = W / 300, H = 176 * S;
-  const R = 128 * S, SW = 26 * S, cx = W / 2, cy = 160 * S;
-  const pt = (f: number, r: number) => { const a = Math.PI * (1 - f); return [cx + r * Math.cos(a), cy - r * Math.sin(a)] as const; };
-  const arc = (f0: number, f1: number) => {
-    const [x0, y0] = pt(f0, R), [x1, y1] = pt(f1, R);
-    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-  };
-  const v = displayedChance(Math.max(0, Math.min(1, value))), gap = 0.012;
-  const track = dark ? '#2c2c31' : '#ececf1', ink = c.text;
-  const [mx, my] = pt(READY, R + SW / 2 + 6), [nx, ny] = pt(READY, R - SW / 2 - 6);
-  const big = Math.round(52 * Math.max(0.85, S)), badge = Math.round(28 * Math.max(0.85, S));
-  const percent = chancePercent(v, UI_LANG);
-  const title = RTL ? 'شانس قبولی' : UI_LANG === 'da' ? 'Beståelseschance' : 'Chance of passing';
-  const detail = RTL ? `${faNum(correct)} از ${faNum(total)} پاسخ درست` : UI_LANG === 'da' ? `${correct} af ${total} rigtige` : `${correct} of ${total} correct`;
-  const [tipX, tipY] = pt(v, R);
-  // the colours from the theme's own (Mojtaba 2026-11-19: orange, red and pink before): a light shade fading in, the
-  // colour itself, a deep shade for «ready»; the glow and the title in it too
-  const acc = c.accent, light = mix(acc, '#ffffff', 0.35), deep = dark ? mix(acc, '#ffffff', 0.3) : mix(acc, '#000000', 0.28);
-  const zoneColor = [light, acc, deep];
+export function PassGauge({ value, width }: {value?: number; width:number}) {
+  const c = useNordic();
+  const fraction = displayedChance(value ?? 0);
+  const title = copy('Chance of passing','شانس قبولی','Chance for at bestå');
+  const label = value == null ? '–' : chancePercent(value, UI_LANG);
+  const scale = width / 320;
+  const angle = Math.PI * fraction;
+  const end = [160 - 146 * Math.cos(angle), 162 - 146 * Math.sin(angle)];
   return (
-    <View testID="home-readiness-value" style={{ alignItems: 'center', gap: 6 }}>
-      {/* (no glow of its own since 2026-11-19: it sits on the page, in the header's wash) */}
-      {/* (the title alone: no «i» beside it since 2026-11-19, Mojtaba) */}
-
-      <View style={{ width: W, height: H, direction: 'ltr' } as any}>
-        <Svg width={W} height={H}>
-          <Defs>
-            <LinearGradient id="gaugeA" x1="0" y1="1" x2="1" y2="0">
-              <Stop offset="0" stopColor={light} stopOpacity={0.15} />
-              <Stop offset="0.55" stopColor={light} />
-              <Stop offset="1" stopColor={mix(light, acc, 0.5)} />
-            </LinearGradient>
-          </Defs>
-          <Path d={arc(0, 1)} stroke={track} strokeWidth={SW} fill="none" strokeLinecap="round" />
-          {ZONES.map((z, i) => {
-            const e = Math.min(z.to, v);
-            if (e <= z.from + gap * 2) return null;
-            return <Path key={i} d={arc(z.from + (i ? gap : 0), e - gap)} stroke={i ? zoneColor[i] : 'url(#gaugeA)'} strokeWidth={SW} fill="none" strokeLinecap="round" />;
-          })}
-          {/* At the very start, the segment gaps would hide the whole estimate. */}
-          {v > 0 && v <= gap * 2 ? <Circle cx={tipX} cy={tipY} r={SW / 4} fill={acc} /> : null}
-          <Line x1={mx} y1={my} x2={nx} y2={ny} stroke={ink} strokeWidth={2.5} strokeLinecap="round" opacity={0.55} />
-        </Svg>
-        {/* a round badge at the end of each part reached */}
-        {ZONES.map((z, i) => {
-          const e = Math.min(z.to, v);
-          if (e <= z.from + gap * 2) return null;
-          const [bx, by] = pt(Math.max(0.04, e - 0.035), R);
-          return (
-            <View key={`b${i}`} pointerEvents="none" style={{ position: 'absolute', left: bx - badge / 2, top: by - badge / 2, width: badge, height: badge, borderRadius: badge / 2,
-              alignItems: 'center', justifyContent: 'center', backgroundColor: zoneColor[i], shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
-              <Icon name={z.icon} size={Math.round(badge * 0.55)} color="#ffffff" />
-            </View>
-          );
-        })}
-        <View pointerEvents="none" style={{ position: 'absolute', top: H * 0.38, left: W * 0.21, right: W * 0.21, alignItems: 'center' }}>
-          <T raw numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 11.5, lineHeight: 18, fontWeight: '600', color: c.muted }}>{title}</T>
-          <T raw testID="pass-percent" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: percent.length >= 5 ? big * 0.68 : big * 0.83, lineHeight: Math.round(big * 1.06), fontFamily: RTL ? 'Vazirmatn-800' : 'GSans-700', color: ink, writingDirection: 'ltr' }}>{'\u2066' + percent + '\u2069'}</T>
-          <T raw numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, lineHeight: 18, fontWeight: '600', color: c.muted }}>{detail}</T>
-        </View>
-      </View>
-      {/* the verdict (no change since the test before under it since 2026-11-21, Mojtaba) */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginTop: -4 }}>
-        <View testID="home-readiness-status" style={{ paddingHorizontal: 12, paddingVertical: 3, borderRadius: 99, backgroundColor: verdictSoft }}>
-          <T numberOfLines={1} style={{ color: verdictColor, fontSize: 12.5, lineHeight: 18, fontWeight: '700' }}>{verdict}</T>
-        </View>
+    <View testID="home-readiness" style={{alignSelf:'center', width, height:185*scale, direction:'ltr'}}>
+      <Svg width={width} height={185*scale} viewBox="0 0 320 185">
+        <Defs>
+          <LinearGradient id="nordicArc" x1="0%" y1="100%" x2="95%" y2="10%">
+            <Stop offset="0" stopColor="#0095ff"/><Stop offset="1" stopColor="#0050ff"/>
+          </LinearGradient>
+        </Defs>
+        <Path d="M14 162 A146 146 0 0 1 306 162" fill="none" stroke={c.track} strokeWidth={24} strokeLinecap="round"/>
+        {fraction > 0 && <Path d={`M14 162 A146 146 0 0 1 ${end.join(' ')}`} fill="none" stroke="url(#nordicArc)" strokeWidth={24} strokeLinecap="round"/>}
+      </Svg>
+      <View testID="home-readiness-value" style={{position:'absolute',top:77*scale,width:'100%',alignItems:'center'}}>
+        <T raw numberOfLines={1} adjustsFontSizeToFit style={{color:c.ink,fontWeight:'700',fontSize:19*scale,lineHeight:28*scale}}>{title}</T>
+        <T raw testID="pass-percent" numberOfLines={1} style={{color:c.ink,fontWeight:'800',fontSize:(label.length>4?52:74)*scale,lineHeight:82*scale,writingDirection:'ltr'}}>{'\u2066'+label+'\u2069'}</T>
       </View>
     </View>
   );
