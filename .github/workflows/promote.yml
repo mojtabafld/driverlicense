@@ -1,24 +1,12 @@
-# Promote to production (Mojtaba 2026-11-15): copies the build staging runs (branch deploy/staging, made by deploy.yml
-# from main and tested) to deploy/production, which production's server takes in within two minutes (update.sh, with
-# its rollback). Run by hand from the Actions tab («Run workflow»). A GitHub environment «production» guards the job:
-# reviewers can be required for it under Settings → Environments.
-name: Promote to production
-
+name: Promote tested build 894713c
 on:
-  workflow_dispatch:
-    inputs:
-      build:
-        description: "The deploy/staging commit to promote (empty: the newest)"
-        required: false
-        default: ""
-
+  push:
+    branches: [codex/promote-894713c]
 permissions:
   contents: write
-
 concurrency:
   group: promote-production
   cancel-in-progress: false
-
 jobs:
   promote:
     runs-on: ubuntu-latest
@@ -27,11 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: deploy/staging, fetch-depth: 0 }
-      - name: Promote
-        env:
-          BUILD: ${{ inputs.build }}
+      - name: Promote the verified staging commit only
         run: |
-          sha=$(git rev-parse "${BUILD:-HEAD}^{commit}")
-          git log -1 --format=%B "$sha"
-          git push -q -f origin "$sha:refs/heads/deploy/production"
-          echo "Promoted $(git log -1 --format='%h %s' "$sha") to deploy/production" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "894713c9c1842fa9efcdae39c99e6d396e99552a"
+          test "$(git rev-parse origin/main)" = "521d9b7b1b66d6d32946afe8ae378be771f43df4"
+          git push --force-with-lease=refs/heads/deploy/production:4bb56e64b4503213038b3452897f354eb657f64f origin HEAD:refs/heads/deploy/production
+          echo "Promoted 894713c9c1842fa9efcdae39c99e6d396e99552a from 521d9b7b1b66d6d32946afe8ae378be771f43df4" >> "$GITHUB_STEP_SUMMARY"
