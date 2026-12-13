@@ -56,6 +56,9 @@ async function open(pathname, ui = 'fa', scheme) {
     localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
   }, [token, ui, palette]);
   if (scheme) {
+    await ctx.route('**/api/courseprogress', route => route.fulfill({
+      json: { done: ui === 'da' ? {} : { 'car-check': 100, belts: 200, 'retired-lesson': 300 } }
+    }));
     await ctx.route('**/api/me', async route => {
       const response = await route.fetch();
       const json = await response.json();
@@ -112,6 +115,9 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       const hex = {en:'#6a45e8',fa:'#34d399',da:'#e5502f'}[ui];
       const rgb = hex.slice(1).match(/../g).map(x => parseInt(x, 16)).join(', ');
       assert.equal(await page.getByTestId('home-readiness').locator('stop').first().evaluate(s=>getComputedStyle(s).stopColor), 'rgb('+rgb+')', accent);
+      const expected = ui === 'fa' ? '۲' : ui === 'da' ? '0' : '2';
+      await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
+      assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));

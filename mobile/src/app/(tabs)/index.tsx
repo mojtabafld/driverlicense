@@ -34,7 +34,7 @@ function Action({name,label,count,onPress,compact}:{name:'learn'|'warning';label
     </View>
     <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:compact?16:18,fontWeight:'800',color:c.ink,lineHeight:compact?19:22}}>{label}</T>
     {count!=null && <View style={{paddingHorizontal:18,borderRadius:16,backgroundColor:c.disk}}>
-      <T raw style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
+      <T raw testID={'home-count-'+name} style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
     </View>}
   </Pressable>;
 }
@@ -67,16 +67,22 @@ export default function Home() {
     return () => { live = false; };
   }, [tryout, loaded, user?.username, newAccount, gate, homeShown]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Match the lesson list and resume target. Repeating a lesson never adds a step.
+  const lessons = COURSE.flatMap(ch => ch.lessons);
+  const completed = new Set(attempts.filter(a => a.mode === 'lesson').map(a => a.lesson));
+  const finished = PROVE_BANK
+    ? (bank?.tests.filter(l => completed.has(l.id)).length ?? 0)
+    : lessons.filter(l => done[l.id]).length;
+
   const resume = () => {
     if (PROVE_BANK) {
-      const completed = new Set(attempts.filter(a=>a.mode==='lesson').map(a=>a.lesson));
       const i = bank?.tests.findIndex(l=>!completed.has(l.id)) ?? -1;
       const lesson = bank?.tests[i], ids = lesson?.qs.filter(id=>Q.has(id));
       if (!lesson || !ids?.length) return router.push('/learn-lessons');
       session.plan = {mode:'lesson',ids,lesson:lesson.id,title:tr('درس')+' '+faNum(lessonNumber(lesson.title,i))};
       router.push('/run');
     } else {
-      const next = COURSE.flatMap(ch=>ch.lessons).find(l=>!done[l.id]);
+      const next = lessons.find(l=>!done[l.id]);
       if (next) router.push({pathname:'/course-lesson',params:{id:next.id}});
       else router.push('/course');
     }
@@ -117,7 +123,7 @@ export default function Home() {
         <ActivityList attempts={exams} limit={3} title="آخرین آزمون‌ها" allHref="/history"/>
       </> : <>
         <View style={{flexDirection:'row',gap:13,minHeight:compact?120:Math.min(165,available*0.195)}}>
-          <Action compact={compact} name="learn" label={copy('Continue\nlesson','ادامهٔ درس','Fortsæt\nlektion')} onPress={resume}/>
+          <Action compact={compact} name="learn" count={finished} label={copy('Continue\nlesson','ادامهٔ درس','Fortsæt\nlektion')} onPress={resume}/>
           <Action compact={compact} name="warning" label={copy('Review\nmistakes','مرور اشتباهات','Gennemgå\nfejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
         </View>
       </>}
