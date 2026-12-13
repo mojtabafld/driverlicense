@@ -47,13 +47,13 @@ export function estimateFromExams(attempts: Attempt[], maxAnswers: number) {
   return { p: a / (a + b), prob: betaBinomTailAtLeast(FULL, passMin(FULL), a, b), n: recent.length, correct: recent.filter(x => x.ok).length };
 }
 
-// Keep the estimated chance distinct from the raw score. Never round a
-// nonzero probability to zero or an uncertain one to a guaranteed pass.
+// Only the display rounds sub-1% estimates down. Keep the model output intact.
+export const displayedChance = (prob: number) => prob >= 0 && prob < 0.01 ? 0 : prob;
+
 export function chancePercent(prob: number, language: 'fa' | 'en' | 'da') {
   if (!Number.isFinite(prob) || prob < 0 || prob > 1) return '–';
-  const n = prob * 100;
-  const display = prob > 0 && prob < 0.001 ? '<0.1'
-    : prob < 1 && prob > 0.999 ? '>99.9'
+  const n = displayedChance(prob) * 100;
+  const display = prob < 1 && prob > 0.999 ? '>99.9'
     : String(n < 10 || n > 90 ? Math.round(n * 10) / 10 : Math.round(n));
   const local = display.replace('.', language === 'fa' ? '٫' : language === 'da' ? ',' : '.');
   return language === 'fa' ? local.replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]) + '٪' : local + '%';

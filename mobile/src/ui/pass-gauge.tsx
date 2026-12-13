@@ -3,7 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { RTL, UI_LANG } from '@/lib/i18n';
-import { chancePercent } from '@/lib/exam-stats';
+import { chancePercent, displayedChance } from '@/lib/exam-stats';
 import { faNum } from '@/lib/logic';
 import { Icon, type IconName } from './icon';
 import { T } from './kit';
@@ -28,7 +28,7 @@ export function PassGauge({ value, correct, total, verdict, verdictColor, verdic
     const [x0, y0] = pt(f0, R), [x1, y1] = pt(f1, R);
     return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
   };
-  const v = Math.max(0, Math.min(1, value)), gap = 0.012;
+  const v = displayedChance(Math.max(0, Math.min(1, value))), gap = 0.012;
   const track = dark ? '#2c2c31' : '#ececf1', ink = c.text;
   const [mx, my] = pt(READY, R + SW / 2 + 6), [nx, ny] = pt(READY, R - SW / 2 - 6);
   const big = Math.round(52 * Math.max(0.85, S)), badge = Math.round(28 * Math.max(0.85, S));
