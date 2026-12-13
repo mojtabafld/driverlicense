@@ -44,5 +44,17 @@ export function estimateFromExams(attempts: Attempt[], maxAnswers: number) {
   // as if PRIOR_N answers at PRIOR_P were already given, fading out over the first PRIOR_FADE answers in qualifying exams.
   const n0 = PRIOR_N * Math.max(0, 1 - answers.length / PRIOR_FADE);
   const a = 1 + good + n0 * PRIOR_P, b = 1 + bad + n0 * (1 - PRIOR_P);
-  return { p: a / (a + b), prob: betaBinomTailAtLeast(FULL, passMin(FULL), a, b), n: recent.length };
+  return { p: a / (a + b), prob: betaBinomTailAtLeast(FULL, passMin(FULL), a, b), n: recent.length, correct: recent.filter(x => x.ok).length };
+}
+
+// Keep the estimated chance distinct from the raw score. Never round a
+// nonzero probability to zero or an uncertain one to a guaranteed pass.
+export function chancePercent(prob: number, language: 'fa' | 'en' | 'da') {
+  if (!Number.isFinite(prob) || prob < 0 || prob > 1) return '–';
+  const n = prob * 100;
+  const display = prob > 0 && prob < 0.001 ? '<0.1'
+    : prob < 1 && prob > 0.999 ? '>99.9'
+    : String(n < 10 || n > 90 ? Math.round(n * 10) / 10 : Math.round(n));
+  const local = display.replace('.', language === 'fa' ? '٫' : language === 'da' ? ',' : '.');
+  return language === 'fa' ? local.replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]) + '٪' : local + '%';
 }
