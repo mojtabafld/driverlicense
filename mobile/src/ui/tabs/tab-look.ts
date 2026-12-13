@@ -5,7 +5,7 @@ import { m3Scheme, useColors, useIsDark } from '../theme';
 export const TAB_BAR_H = 74;
 
 
-function luminance(color: string) {
+export function luminance(color: string) {
   const rgb = [1, 3, 5].map(i => {
     const v = parseInt(color.slice(i, i + 2), 16) / 255;
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -14,7 +14,7 @@ function luminance(color: string) {
 }
 
 // Keep the palette's preferred ink whenever it stays readable on the filled pill.
-function textOn(fill: string, preferred: string) {
+export function textOn(fill: string, preferred: string) {
   const a = luminance(fill), b = luminance(preferred);
   if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5) return preferred;
   return a > 0.179 ? '#000000' : '#ffffff';

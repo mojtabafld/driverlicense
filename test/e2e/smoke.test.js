@@ -50,15 +50,17 @@ let dashboardGuest;
 async function open(pathname, ui = 'fa', scheme) {
   const token = scheme ? await (dashboardGuest ??= createGuest()) : await createGuest();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await ctx.addInitScript(([t, u]) => {
+  const palette = scheme ? ({en:'violet',fa:'emerald',da:'coral'})[ui] : undefined;
+  await ctx.addInitScript(([t, u, palette]) => {
+    if (palette) localStorage.setItem('tp.palette', palette);
     localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
-  }, [token, ui]);
+  }, [token, ui, palette]);
   if (scheme) {
     await ctx.route('**/api/me', async route => {
       const response = await route.fetch();
       const json = await response.json();
       // Match the account locale to the isolated browser, just as on a returning visit.
-      json.settings = { ...json.settings, ui, langChosen: true };
+      json.settings = { ...json.settings, ui, palette, langChosen: true };
       json.attempts = [4, 9, 6, 12, 14, 15, 6, 11, 14, 17, 20, 22].map((score, i) => ({
         mode: 'new', at: Date.now() - (12-i)*2*86400000, secs: 150,
         items: Array.from({length: 25}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
@@ -106,6 +108,10 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator('html').getAttribute('lang'), ui);
       assert.equal(await page.getByRole('tab').count(), 4);
+      const accent = await page.getByTestId('home-readiness').locator('stop').first().getAttribute('stop-color');
+      const hex = {en:'#6a45e8',fa:'#34d399',da:'#e5502f'}[ui];
+      const rgb = hex.slice(1).match(/../g).map(x => parseInt(x, 16)).join(', ');
+      assert.equal(await page.getByTestId('home-readiness').locator('stop').first().evaluate(s=>getComputedStyle(s).stopColor), 'rgb('+rgb+')', accent);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));

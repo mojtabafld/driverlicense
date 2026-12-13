@@ -14,7 +14,7 @@ import { RTL, t, tr } from '@/lib/i18n';
 import { faNum, fmtDate, pctOf } from '@/lib/logic';
 import { Icon } from './icon';
 import { T, tap } from './kit';
-import { rgba } from './palette';
+import { mix, rgba } from './palette';
 import { useColors, useIsDark } from './theme';
 
 type Range = 'ten' | 'week' | 'month';
@@ -51,7 +51,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const pctStr = (v: number) => `${faNum(Math.round(v * 100))}${RTL ? '٪' : '%'}`;
 
   const big = bigSize ?? (compact ? 28 : 34), text = cardInk ?? c.text;
-  const tint = (a: number) => rgba(text, a);
+  const tint = (a: number) => rgba(mix(text, c.link, 0.45), a);
   const { w, h } = box;
   const barH = Math.max(20, h - LABEL - TIP);
   const gap = Math.min(n > 14 ? 4 : 8, w / Math.max(1, n) * 0.35);
@@ -87,7 +87,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
           <Pressable testID={expanded ? 'close-progress' : 'expand-progress'} accessibilityRole="button"
             accessibilityState={{ expanded }} hitSlop={6} onPress={() => { tap(); onToggle?.(); }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-            <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#10b981', opacity: pulse }} />
+            <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ok, opacity: pulse }} />
             <T numberOfLines={1} style={{ fontSize: w < 310 ? 15 : 17, lineHeight: 25, fontWeight: '600', color: text, flexShrink: 1, ...title }}>پیشرفت</T>
             {expanded && <Icon name="xmark" color={text} size={16}/>}
           </Pressable>
@@ -132,7 +132,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
                   onPress={() => { tap(); if (sel) onOpen(a); else setPick(i); }}
                   style={{ position: 'absolute', top: 0, height: h, left: i * (colW + gap), width: colW, alignItems: 'center' }}>
                   <View style={{ position: 'absolute', top: TIP + barH - bh, height: bh, width: barW, borderRadius: barW / 2,
-                    backgroundColor: sel ? text : near ? tint(0.3) : picked ? tint(0.1) : i === n - 1 ? tint(0.45) : tint(0.2),  // (the newest a shade deeper until one is picked)
+                    backgroundColor: sel ? c.link : near ? tint(0.3) : picked ? tint(0.1) : i === n - 1 ? tint(0.45) : tint(0.2),  // (the newest a shade deeper until one is picked)
                     transform: [{ scaleX: sel ? 1.15 : near ? 1.05 : 1 }] }} />
                   {i % every === (n - 1) % every ? (
                     <T raw numberOfLines={1} style={{ position: 'absolute', bottom: 0, fontSize: 10, lineHeight: 14, fontWeight: '500', color: sel ? text : c.muted, opacity: sel ? 1 : 0.6, width: 30, textAlign: 'center' }}>{faNum(dayOf(a.at))}</T>

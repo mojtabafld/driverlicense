@@ -18,7 +18,7 @@ export function PassGauge({ value, width }: {value?: number; width:number}) {
       <Svg width={width} height={185*scale} viewBox="0 0 320 185">
         <Defs>
           <LinearGradient id="nordicArc" x1="0%" y1="100%" x2="95%" y2="10%">
-            <Stop offset="0" stopColor="#0095ff"/><Stop offset="1" stopColor="#0050ff"/>
+            <Stop offset="0" stopColor={c.accent}/><Stop offset="1" stopColor={c.edge}/>
           </LinearGradient>
         </Defs>
         <Path d="M14 162 A146 146 0 0 1 306 162" fill="none" stroke={c.track} strokeWidth={24} strokeLinecap="round"/>

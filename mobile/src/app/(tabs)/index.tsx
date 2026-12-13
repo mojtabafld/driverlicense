@@ -30,11 +30,11 @@ function Action({name,label,count,onPress,compact}:{name:'learn'|'warning';label
     style={({pressed})=>({flex:1,borderRadius:20,borderWidth:1,borderColor:c.line,alignItems:'center',
       backgroundColor:c.tile,opacity:pressed?0.7:1,paddingVertical:compact?7:10,paddingHorizontal:6,justifyContent:'center',gap:4})}>
     <View style={{width:size,height:size,backgroundColor:c.disk,borderRadius:size/2,alignItems:'center',justifyContent:'center'}}>
-      <NordicIcon name={name} size={size*0.6} color={c.blue}/>
+      <NordicIcon name={name} size={size*0.6} color={c.link}/>
     </View>
     <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:compact?16:18,fontWeight:'800',color:c.ink,lineHeight:compact?19:22}}>{label}</T>
     {count!=null && <View style={{paddingHorizontal:18,borderRadius:16,backgroundColor:c.disk}}>
-      <T raw style={{color:c.blue,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
+      <T raw style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
     </View>}
   </Pressable>;
 }
@@ -88,7 +88,7 @@ export default function Home() {
   const gauge = Math.min(width-56,364,Math.max(214,available*0.44));
   const chart = Math.max(196, Math.min(284,Math.round(available*0.30)));
   const button = Math.max(48,Math.min(66,Math.round(available*0.083)));
-  return <LinearGradient colors={c.dark?['#082335','#041725']:['#f6f9ff','#ebf3ff']}
+  return <LinearGradient colors={c.background}
     style={{flex:1,paddingTop:ins.top,paddingBottom:TAB_BAR_H+ins.bottom,direction}}>
     <View testID="main-page-header" style={{width:'100%',maxWidth:570,alignSelf:'center',height:compact?56:72,
       paddingHorizontal:20,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
@@ -97,9 +97,9 @@ export default function Home() {
       </Pressable>
       <View style={{flexDirection:'row',direction:'ltr'}} accessible accessibilityLabel="TeoriPro">
         {['Teori','Pro'].map((part,i)=><T key={part} raw style={{fontWeight:'800',fontSize:29,lineHeight:39,
-          letterSpacing:-1,writingDirection:'ltr',color:i?c.blue:c.ink}}>{part}</T>)}
+          letterSpacing:-1,writingDirection:'ltr',color:i?c.link:c.ink}}>{part}</T>)}
       </View>
-      <BellButton ink={c.ink} dot={c.blue}/>
+      <BellButton ink={c.ink} dot={c.link}/>
     </View>
     <ScrollView testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{flexGrow:1,paddingHorizontal:18,paddingVertical:gap,gap,width:'100%',maxWidth:570,alignSelf:'center',justifyContent:'space-evenly'}}>
