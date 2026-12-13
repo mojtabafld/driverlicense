@@ -135,8 +135,24 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       assert.equal(await score(), selected);
       await page.getByTestId('close-progress').click();
       assert.equal(await score(), selected);
+      const surface = id => page.getByTestId(id).evaluate(el => {
+        const { backgroundColor, borderRadius } = getComputedStyle(el);
+        return [backgroundColor, borderRadius];
+      });
+      const checkLabel = async () => {
+        if (scheme === 'light') assert.equal(await page.getByTestId('start-test-label').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+      };
+      await checkLabel();
+      const panel = await surface('home-progress'), tile = await surface('home-warning');
       await page.getByTestId('home-warning').click();
       await page.waitForURL(/\/mistakes/);
+      await page.goto(B + '/exam');
+      await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
+      await checkLabel();
+      for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
+      for (const id of ['exam-clock','exam-warning']) assert.deepEqual(await surface(id), tile);
+      await page.locator('[data-testid^="daily-bar-fill-"]').last().click();
+      await page.getByTestId('daily-tests-selection').waitFor({timeout:5000});
       assert.deepEqual(errors, []);
     } finally { await ctx.close(); }
   });
