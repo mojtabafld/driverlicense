@@ -57,6 +57,8 @@ async function open(pathname, ui = 'fa', scheme) {
     await ctx.route('**/api/me', async route => {
       const response = await route.fetch();
       const json = await response.json();
+      // Match the account locale to the isolated browser, just as on a returning visit.
+      json.settings = { ...json.settings, ui, langChosen: true };
       json.attempts = [6, 11, 14, 17, 20, 22].map((score, i) => ({
         mode: 'new', at: Date.now() - (6-i)*86400000, secs: 150,
         items: Array.from({length: 25}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
@@ -102,6 +104,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
     try {
       await page.getByTestId('score-5').waitFor({timeout:15000});
       await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator('html').getAttribute('lang'), ui);
       assert.equal(await page.getByRole('tab').count(), 4);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
