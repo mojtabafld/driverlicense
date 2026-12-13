@@ -10,13 +10,13 @@ import { Icon } from './icon';
 import { tap } from './kit';
 import { useColors } from './theme';
 
-export function BellButton({ size = 44 }: { size?: number }) {
+export function BellButton({ size = 44, ink, dot }: { size?: number; ink?: string; dot?: string }) {
   const c = useColors(), { unread } = useNews();
   return (
     <Pressable onPress={() => { tap(); router.push('/news'); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={tr(unread ? 'پیام‌ها، پیام تازه' : 'پیام‌ها')}
       style={({ pressed }) => ({ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-      <Icon name="bell" size={Math.round(size * 0.52)} color={c.link} />
-      {unread ? <View style={{ position: 'absolute', top: size * 0.2, right: size * 0.22, width: 10, height: 10, borderRadius: 5, backgroundColor: c.bad, borderWidth: 2, borderColor: c.bg }} /> : null}
+      <Icon name="bell" size={Math.round(size * 0.52)} color={ink ?? c.link} />
+      {unread ? <View style={{ position: 'absolute', top: size * 0.2, right: size * 0.22, width: 10, height: 10, borderRadius: 5, backgroundColor: dot ?? c.bad, borderWidth: 2, borderColor: c.bg }} /> : null}
     </Pressable>
   );
 }

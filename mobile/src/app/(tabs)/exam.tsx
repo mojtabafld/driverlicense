@@ -1,3 +1,4 @@
+import { NordicStart } from '@/ui/nordic';
 // Exams: a random exam like the real one, an exam of your mistakes, and the latest exams and lessons (the card stays,
 // with a note, before the first one). On the main site the random exam is the app's own questions (ui/new-test.tsx,
 // Mojtaba 2026-10-19: it took the old card's place and name); the /app copy keeps the old bank's random exam.
@@ -169,7 +170,7 @@ export default function Exam() {
         takes the room left, so its rows keep even gaps on every screen; Mojtaba 2026-11-05) */}
     <Screen gap={level >= 3 ? 8 : level >= 2 ? 10 : 14} fill={own} barGap={own ? (level >= 3 ? 8 : level >= 2 ? 10 : 14) : undefined} lead={<PageIcon name="exam" />} title="آزمون" subtitle="مثل آزمون واقعی، خودت را بسنج" hero={{ pic: 2, icon: 'exam', art: ARC ? ExamWheelArt : undefined }}
       heroAction={{ icon: 'calendar', label: 'تقویم', onPress: () => router.push('/calendar') }} heroExtra={<CoachButton from="exam" />}>
-      {own ? <NewTestCard test={test} level={level} /> : (
+      {own ? <><NordicStart test={test} height={level>=2?48:54}/><NewTestCard test={test} level={level} /></> : (
       <Card style={{ gap: 14 }}>
         {/* The title with its icon, in a tile like the mistakes card's */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

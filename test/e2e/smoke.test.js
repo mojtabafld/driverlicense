@@ -1,6 +1,6 @@
 // The web app in a real browser (CI, after the web app is built; Mojtaba 2026-11-15: «CI/CD کامل»): the server is started
 // with a file database in a temporary folder and the built app (app-web), a guest signs in, and the main pages open
-// without an error, and the dock's start button starts a test. Needs the `playwright` package and its Chromium:
+// without an error, and the home start button starts a test. Needs the `playwright` package and its Chromium:
 // `npm run test:e2e` (the workflow installs them).
 'use strict';
 const { test, before, after } = require('node:test');
@@ -38,16 +38,37 @@ after(async () => {
 });
 
 // A page of the app as a signed-in guest in the given language, with every page error collected.
-async function open(pathname, ui = 'fa') {
+async function createGuest() {
   const r = await fetch(`${B}/api/guest`, { method: 'POST', headers: { 'x-client': 'app' } });
   assert.equal(r.status, 200, 'guest');
   const { token } = await r.json();
+  return token;
+}
+
+// The three read-only mock history cases share a guest, each with its own browser storage.
+let dashboardGuest;
+async function open(pathname, ui = 'fa', scheme) {
+  const token = scheme ? await (dashboardGuest ??= createGuest()) : await createGuest();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.addInitScript(([t, u]) => {
     localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
   }, [token, ui]);
+  if (scheme) {
+    await ctx.route('**/api/me', async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      // Match the account locale to the isolated browser, just as on a returning visit.
+      json.settings = { ...json.settings, ui, langChosen: true };
+      json.attempts = [6, 11, 14, 17, 20, 22].map((score, i) => ({
+        mode: 'new', at: Date.now() - (6-i)*86400000, secs: 150,
+        items: Array.from({length: 25}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
+      }));
+      await route.fulfill({response, json});
+    });
+  }
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  if (scheme) await page.emulateMedia({ colorScheme: scheme });
   await page.goto(B + pathname);
   // (a first-run screen, if one shows, is passed)
   const next = page.getByText(/^(Continue|ادامه|Fortsæt)$/).last();
@@ -55,7 +76,7 @@ async function open(pathname, ui = 'fa') {
   return { page, ctx, errors };
 }
 
-test('home opens and the dock start button starts a test', async () => {
+test('home opens and the Nordic start button starts a test', async () => {
   const { page, ctx, errors } = await open('/');
   await page.getByTestId('start-test').waitFor({ timeout: 20000 });
   await page.waitForTimeout(3000);   // (the page settles: its cards rise in)
@@ -74,5 +95,25 @@ for (const [p, ui] of [['/learn', 'en'], ['/exam', 'fa'], ['/settings', 'da']]) 
     assert.equal(await page.getByText(/^(This page didn't open|این صفحه باز نشد)/).count(), 0);
     assert.deepEqual(errors, []);
     await ctx.close();
+  });
+}
+
+for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
+  test('Nordic dashboard ' + ui + ' ' + scheme, async () => {
+    const { page, ctx, errors } = await open('/', ui, scheme);
+    try {
+      await page.getByTestId('score-5').waitFor({timeout:15000});
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator('html').getAttribute('lang'), ui);
+      assert.equal(await page.getByRole('tab').count(), 4);
+      const tiles = await page.getByTestId('home-warning').boundingBox();
+      const bar = await page.getByRole('tablist').boundingBox();
+      assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
+      await page.getByTestId('home-progress').getByRole('button').first().click();
+      await page.getByTestId('close-progress').click();
+      await page.getByTestId('home-warning').click();
+      await page.waitForURL(/\/mistakes/);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
   });
 }
