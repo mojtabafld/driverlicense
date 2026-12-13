@@ -25,7 +25,7 @@ export function PassGauge({ value, width }: {value?: number; width:number}) {
         {fraction > 0 && <Path d={`M14 162 A146 146 0 0 1 ${end.join(' ')}`} fill="none" stroke="url(#nordicArc)" strokeWidth={24} strokeLinecap="round"/>}
       </Svg>
       <View testID="home-readiness-value" style={{position:'absolute',top:77*scale,width:'100%',alignItems:'center'}}>
-        <T raw numberOfLines={1} adjustsFontSizeToFit style={{color:c.ink,fontWeight:'700',fontSize:19*scale,lineHeight:28*scale}}>{title}</T>
+        <T raw numberOfLines={1} adjustsFontSizeToFit style={{color:c.ink,fontWeight:'700',fontSize:Math.max(12,15*scale),lineHeight:28*scale}}>{title}</T>
         <T raw testID="pass-percent" numberOfLines={1} style={{color:c.ink,fontWeight:'800',fontSize:(label.length>4?52:74)*scale,lineHeight:82*scale,writingDirection:'ltr'}}>{'\u2066'+label+'\u2069'}</T>
       </View>
     </View>

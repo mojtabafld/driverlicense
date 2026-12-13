@@ -59,8 +59,8 @@ async function open(pathname, ui = 'fa', scheme) {
       const json = await response.json();
       // Match the account locale to the isolated browser, just as on a returning visit.
       json.settings = { ...json.settings, ui, langChosen: true };
-      json.attempts = [6, 11, 14, 17, 20, 22].map((score, i) => ({
-        mode: 'new', at: Date.now() - (6-i)*86400000, secs: 150,
+      json.attempts = [4, 9, 6, 12, 14, 15, 6, 11, 14, 17, 20, 22].map((score, i) => ({
+        mode: 'new', at: Date.now() - (12-i)*2*86400000, secs: 150,
         items: Array.from({length: 25}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
       }));
       await route.fulfill({response, json});
@@ -102,15 +102,27 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
   test('Nordic dashboard ' + ui + ' ' + scheme, async () => {
     const { page, ctx, errors } = await open('/', ui, scheme);
     try {
-      await page.getByTestId('score-5').waitFor({timeout:15000});
+      await page.getByTestId('score-9').waitFor({timeout:15000});
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator('html').getAttribute('lang'), ui);
       assert.equal(await page.getByRole('tab').count(), 4);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
-      await page.getByTestId('home-progress').getByRole('button').first().click();
+      const score = () => page.getByTestId('trend-value').innerText();
+      const latest = await score();
+      if (ui === 'en') assert.equal(latest, '88');
+      for (const [range, count] of [['week',3],['month',12],['ten',10]]) {
+        await page.getByTestId('trend-'+range).click();
+        assert.equal(await page.locator('[data-testid^="score-"]').count(), count);
+      }
+      await page.getByTestId('score-0').click();
+      const selected = await score();
+      assert.notEqual(selected, latest);
+      await page.getByTestId('expand-progress').click();
+      assert.equal(await score(), selected);
       await page.getByTestId('close-progress').click();
+      assert.equal(await score(), selected);
       await page.getByTestId('home-warning').click();
       await page.waitForURL(/\/mistakes/);
       assert.deepEqual(errors, []);

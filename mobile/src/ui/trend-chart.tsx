@@ -12,6 +12,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type Te
 import type { Attempt } from '@/lib/bank';
 import { RTL, t, tr } from '@/lib/i18n';
 import { faNum, fmtDate, pctOf } from '@/lib/logic';
+import { Icon } from './icon';
 import { T, tap } from './kit';
 import { rgba } from './palette';
 import { useColors, useIsDark } from './theme';
@@ -27,8 +28,8 @@ const WEB = Platform.OS === 'web';
 // the day of the month in Copenhagen, under a bar
 const dayOf = (at: number) => Number(new Date(at).toLocaleDateString('en-GB', { timeZone: 'Europe/Copenhagen', day: 'numeric' }));
 
-export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSize, ink: cardInk }: { attempts: Attempt[]; minH: number; compact?: boolean; onOpen: (a: Attempt) => void;
-  title?: TextStyle; big?: number; ink?: string }) {
+export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSize, ink: cardInk, expanded, onToggle }: { attempts: Attempt[]; minH: number; compact?: boolean; onOpen: (a: Attempt) => void;
+  title?: TextStyle; big?: number; ink?: string; expanded?: boolean; onToggle?: () => void }) {
   const c = useColors(), dark = useIsDark();
   const [range, setRange] = useState<Range>('ten');
   const [pick, setPick] = useState<number | null>(null);
@@ -53,7 +54,8 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const tint = (a: number) => rgba(text, a);
   const { w, h } = box;
   const barH = Math.max(20, h - LABEL - TIP);
-  const gap = n > 14 ? 4 : 8, colW = n ? (w - gap * (n - 1)) / n : 0;
+  const gap = Math.min(n > 14 ? 4 : 8, w / Math.max(1, n) * 0.35);
+  const colW = n ? (w - gap * (n - 1)) / n : 0;
   // the bar itself: slim and tall as the component's, never wider than 24 however few the tests (Mojtaba 2026-11-18:
   // with a few tests the bars were as wide as they were tall, round); a low score keeps a short pill, not a dot
   const barW = Math.min(24, colW), least = Math.min(barW * 1.6, barH * 0.25);
@@ -82,16 +84,19 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
       {/* the head: the dot and the title, the range; then the score, its change and whose it is */}
       <View style={{ gap: compact ? 2 : 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+          <Pressable testID={expanded ? 'close-progress' : 'expand-progress'} accessibilityRole="button"
+            accessibilityState={{ expanded }} hitSlop={6} onPress={() => { tap(); onToggle?.(); }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
             <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#10b981', opacity: pulse }} />
-            <T numberOfLines={1} style={{ fontSize: 17, lineHeight: 25, fontWeight: '600', color: text, flexShrink: 1, ...title }}>پیشرفت</T>
-          </View>
-          <View style={{ flexDirection: 'row', gap: compact ? 12 : 16 }}>
+            <T numberOfLines={1} style={{ fontSize: w < 310 ? 15 : 17, lineHeight: 25, fontWeight: '600', color: text, flexShrink: 1, ...title }}>پیشرفت</T>
+            {expanded && <Icon name="xmark" color={text} size={16}/>}
+          </Pressable>
+          <View style={{ flexDirection: 'row', gap: w < 310 ? 9 : compact ? 12 : 16 }}>
             {RANGES.map(r => {
               const sel = r.id === range;
               return (
-                <Pressable key={r.id} onPress={() => { tap(); setRange(r.id); setNow(Date.now()); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: sel }} hitSlop={8}>
-                  <T raw numberOfLines={1} style={{ fontSize: 12, lineHeight: 18, fontWeight: sel ? '700' : '500', letterSpacing: RTL ? 0 : 0.5, textTransform: 'uppercase', color: sel ? text : c.muted }}>{r.label()}</T>
+                <Pressable testID={'trend-'+r.id} key={r.id} onPress={() => { tap(); setRange(r.id); setNow(Date.now()); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: sel }} hitSlop={{top:8,bottom:8,left:4,right:4}}>
+                  <T raw numberOfLines={1} style={{ fontSize: w < 310 ? 10.5 : 12, lineHeight: 18, fontWeight: sel ? '700' : '500', letterSpacing: RTL ? 0 : 0.5, textTransform: 'uppercase', color: sel ? text : c.muted }}>{r.label()}</T>
                 </Pressable>
               );
             })}
@@ -100,7 +105,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {/* (the number and a smaller percent sign after it, in the reading order: the sign at its left in Persian) */}
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-            <T raw style={{ fontSize: big, lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-600' : 'GSans-600', color: text }}>{cur ? faNum(counted) : '–'}</T>
+            <T testID="trend-value" raw style={{ fontSize: big, lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-600' : 'GSans-600', color: text }}>{cur ? faNum(counted) : '–'}</T>
             {cur ? <T raw style={{ fontSize: Math.round(big * 0.55), lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-400' : 'GSans-400', color: c.muted, marginStart: 2 } as object}>{RTL ? '٪' : '%'}</T> : null}
           </View>
           {diff ? (
@@ -123,7 +128,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
               const sel = picked && i === at, near = picked && Math.abs(i - at) === 1;
               const bh = Math.max(least, scale(pctOf(a)));
               return (
-                <Pressable key={`b${i}`} accessibilityRole="button" accessibilityLabel={`${fmtDate(a.at)}: ${pctStr(pctOf(a))}`}
+                <Pressable key={`b${i}`} testID={`score-${i}`} accessibilityRole="button" accessibilityLabel={`${fmtDate(a.at)}: ${pctStr(pctOf(a))}`}
                   onPress={() => { tap(); if (sel) onOpen(a); else setPick(i); }}
                   style={{ position: 'absolute', top: 0, height: h, left: i * (colW + gap), width: colW, alignItems: 'center' }}>
                   <View style={{ position: 'absolute', top: TIP + barH - bh, height: bh, width: barW, borderRadius: barW / 2,
