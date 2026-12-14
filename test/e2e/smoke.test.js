@@ -144,6 +144,17 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       };
       await checkLabel();
       const panel = await surface('home-progress'), tile = await surface('home-warning');
+      const checkTile = async id => {
+        assert.equal((await surface(id))[1], '24px');
+        const gradients = await page.getByTestId(id).evaluate(el =>
+          [...el.querySelectorAll('div')].map(e => getComputedStyle(e).backgroundImage)
+            .filter(bg => bg.includes('linear-gradient')));
+        assert.ok(gradients.length >= 2, id);
+        return gradients;
+      };
+      const mistakes = await page.getByTestId('home-count-warning').innerText();
+      const blue = await checkTile('home-learn'), purple = await checkTile('home-warning');
+      assert.notDeepEqual(blue, purple);
       await page.getByTestId('home-warning').click();
       await page.waitForURL(/\/mistakes/);
       await page.goto(B + '/exam');
@@ -151,6 +162,9 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await checkLabel();
       for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
       for (const id of ['exam-clock','exam-warning']) assert.deepEqual(await surface(id), tile);
+      assert.deepEqual(await checkTile('exam-clock'), blue);
+      assert.deepEqual(await checkTile('exam-warning'), purple);
+      assert.equal(await page.getByTestId('exam-count-warning').innerText(), mistakes);
       await page.locator('[data-testid^="daily-bar-fill-"]').last().click();
       await page.getByTestId('daily-tests-selection').waitFor({timeout:5000});
       assert.deepEqual(errors, []);

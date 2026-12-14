@@ -6,6 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { RTL, UI_LANG, tr } from '@/lib/i18n';
 import { faNum, SIZES } from '@/lib/logic';
 import { T, tap } from './kit';
+import { CardWash } from './service-carousel';
 import { Icon } from './icon';
 import { mix, rgba } from './palette';
 import { luminance, textOn } from './tabs/tab-look';
@@ -98,16 +99,26 @@ export function NordicIcon({ name, color, size=26, active=false }: { name:string
 }
 
 export function NordicAction({prefix="home",name,label,count,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
-  const c = useNordic(), size = compact ? 42 : 54;
-  return <Pressable accessibilityRole="button" testID={prefix+'-'+name} onPress={()=>{tap();onPress();}}
-    style={({pressed})=>({flex:1,borderRadius:20,borderWidth:1,borderColor:c.line,alignItems:'center',
-      backgroundColor:c.tile,opacity:pressed?0.7:1,paddingVertical:compact?7:10,paddingHorizontal:6,justifyContent:'center',gap:4})}>
-    <View style={{width:size,height:size,backgroundColor:c.disk,borderRadius:size/2,alignItems:'center',justifyContent:'center'}}>
-      <NordicIcon name={name} size={size*0.6} color={c.link}/>
-    </View>
-    <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:compact?16:18,fontWeight:'800',color:c.ink,lineHeight:compact?19:22}}>{label}</T>
-    {count!=null && <View style={{paddingHorizontal:18,borderRadius:16,backgroundColor:c.disk}}>
-      <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
-    </View>}
-  </Pressable>;
+  const c = useNordic();
+  const ink = c.dark ? '#ffffff' : c.ink;
+  const id = prefix + '-' + name;
+  return (
+    <Pressable accessibilityRole="button" testID={id} onPress={() => { tap(); onPress(); }}
+      style={({pressed}) => ({
+        flex: 1, minWidth: 0, borderRadius: 24, overflow: 'hidden', alignItems: 'center',
+        justifyContent: 'center', opacity: pressed ? 0.85 : 1, backgroundColor: c.panel,
+        paddingVertical: compact ? 6 : 8, paddingHorizontal: 10, gap: compact ? 3 : 5,
+      })}>
+      <CardWash tone={name === 'warning' ? 'purple' : 'blue'} />
+      <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,0.07)}} />
+      <View style={{ zIndex: 1 }}>
+        <Icon name={name} size={compact ? 42 : 54} color={ink} />
+      </View>
+      <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:14.5,
+        fontWeight:'600',color:ink,lineHeight:compact ? 19 : 21}}>{label}</T>
+      {count != null && <View style={{paddingHorizontal:16,borderRadius:16,backgroundColor:c.disk}}>
+        <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
+      </View>}
+    </Pressable>
+  );
 }
