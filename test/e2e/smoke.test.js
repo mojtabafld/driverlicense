@@ -64,10 +64,14 @@ async function open(pathname, ui = 'fa', scheme) {
       const json = await response.json();
       // Match the account locale to the isolated browser, just as on a returning visit.
       json.settings = { ...json.settings, ui, palette, langChosen: true };
-      json.attempts = [4, 9, 6, 12, 14, 15, 6, 11, 14, 17, 20, 22].map(score => ui === "da" ? Math.min(score, 18) : score).map((score, i) => ({
-        mode: 'new', at: Date.now() - (12-i)*2*86400000, secs: 150,
-        items: Array.from({length: 25}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
-      }));
+      const results = [[4,25],[9,25],[25,25],[8,10],[4,5],[12,15],[16,20],[0,5],[14,15],[17,25],[20,25],[22,25]];
+      json.attempts = results.map(([right, total], i) => {
+        const score = ui === 'da' ? Math.min(right, Math.floor(total * 0.72)) : right;
+        return {
+          mode: 'new', at: Date.now() - (12-i)*2*86400000, secs: 150,
+          items: Array.from({length: total}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
+        };
+      });
       await route.fulfill({response, json});
     });
   }
@@ -142,7 +146,25 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
           assert.ok(await barTop(count-1) < y);
         }
       }
+      if (ui === 'en') {
+        const fraction = () => page.getByTestId('trend-fraction').innerText();
+        assert.equal(await fraction(), '22/25');
+        const height = i => page.getByTestId('trend-bar-'+i).evaluate(el => el.getBoundingClientRect().height);
+        const full = await height(0);
+        assert.ok(full > 0);
+        for (const [i, ratio, percent] of [[1,'8/10',80],[2,'4/5',80],[3,'12/15',80],[4,'16/20',80],
+          [5,'0/5',0],[6,'14/15',93],[8,'20/25',80]]) {
+          await page.getByTestId('score-'+i).click();
+          assert.equal(await score(), String(percent));
+          assert.equal(await fraction(), ratio);
+          assert.ok(Math.abs(await height(i) - full * percent / 100) < 1);
+        }
+      }
       await page.getByTestId('score-0').click();
+      if (ui === 'en') {
+        assert.equal(await score(), '100');
+        assert.equal(await page.getByTestId('trend-fraction').innerText(), '25/25');
+      }
       const selected = await score();
       assert.notEqual(selected, latest);
       await page.getByTestId('expand-progress').click();

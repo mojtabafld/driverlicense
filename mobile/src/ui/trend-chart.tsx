@@ -12,7 +12,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type Te
 import Svg, { Line } from 'react-native-svg';
 import type { Attempt } from '@/lib/bank';
 import { RTL, t, tr } from '@/lib/i18n';
-import { faNum, fmtDate, pctOf } from '@/lib/logic';
+import { faNum, fmtDate, pctOf, scoreOf } from '@/lib/logic';
 import { Icon } from './icon';
 import { T, tap } from './kit';
 import { mix, rgba } from './palette';
@@ -60,7 +60,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const colW = n ? (w - gap * (n - 1)) / n : 0;
   // Keep the 80% reference in the same place across ranges, even for low scores.
   const barW = Math.min(24, colW);
-  const heightOf = (v: number) => Math.max(2, barH * Math.min(1, v));
+  const heightOf = (v: number) => barH * v;
   const referenceY = TIP + barH * (1 - PASS);
   // (a label under every bar while they fit, else every few)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 22))));
@@ -102,12 +102,17 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
             })}
           </View>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: width < 310 ? 5 : 8 }}>
           {/* (the number and a smaller percent sign after it, in the reading order: the sign at its left in Persian) */}
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
             <T testID="trend-value" raw style={{ fontSize: big, lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-600' : 'GSans-600', color: text }}>{cur ? faNum(counted) : '–'}</T>
             {cur ? <T raw style={{ fontSize: Math.round(big * 0.55), lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-400' : 'GSans-400', color: c.muted, marginStart: 2 } as object}>{RTL ? '٪' : '%'}</T> : null}
           </View>
+          {cur ? (
+            <T raw testID="trend-fraction" numberOfLines={1} style={{ fontSize: 13, lineHeight: 19, fontWeight: '600', color: text, writingDirection: 'ltr' }}>
+              {`${faNum(scoreOf(cur))}/${faNum(cur.items.length)}`}
+            </T>
+          ) : null}
           {diff ? (
             <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, backgroundColor: diff > 0 ? (dark ? 'rgba(74,222,128,0.14)' : 'rgba(22,163,74,0.12)') : (dark ? 'rgba(248,113,113,0.14)' : 'rgba(220,38,38,0.1)') }}>
               <T raw style={{ fontSize: 12, lineHeight: 18, fontWeight: '700', color: diff > 0 ? c.ok : c.bad }}>{`${diff > 0 ? '▲' : '▼'} ${faNum(Math.abs(diff))}${RTL ? '٪' : '%'}`}</T>
