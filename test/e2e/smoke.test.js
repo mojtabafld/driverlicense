@@ -160,7 +160,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
           assert.ok(Math.abs(await height(i) - full * percent / 100) < 1);
         }
       }
-      await page.getByTestId('score-0').click();
+      await page.getByTestId(ui === 'da' ? 'score-5' : 'score-0').click();
       if (ui === 'en') {
         assert.equal(await score(), '100');
         assert.equal(await page.getByTestId('trend-fraction').innerText(), '25/25');
