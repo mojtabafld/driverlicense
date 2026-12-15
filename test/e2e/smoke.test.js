@@ -64,7 +64,7 @@ async function open(pathname, ui = 'fa', scheme) {
       const json = await response.json();
       // Match the account locale to the isolated browser, just as on a returning visit.
       json.settings = { ...json.settings, ui, palette, langChosen: true };
-      json.attempts = [4, 9, 6, 12, 14, 15, 6, 11, 14, 17, 20, 22].map((score, i) => ({
+      json.attempts = [4, 9, 6, 12, 14, 15, 6, 11, 14, 17, 20, 22].map(score => ui === "da" ? Math.min(score, 18) : score).map((score, i) => ({
         mode: 'new', at: Date.now() - (12-i)*2*86400000, secs: 150,
         items: Array.from({length: 25}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
       }));
@@ -127,6 +127,20 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       for (const [range, count] of [['week',3],['month',12],['ten',10]]) {
         await page.getByTestId('trend-'+range).click();
         assert.equal(await page.locator('[data-testid^="score-"]').count(), count);
+        const mark = page.getByTestId('trend-80');
+        await mark.locator('line[stroke-dasharray]').waitFor({state:'attached', timeout:5000});
+        assert.equal((await mark.innerText()).trim(), ui === 'fa' ? '۸۰٪' : '80%');
+        const box = await mark.boundingBox();
+        const y = box.y + box.height / 2;
+        const barTop = async i => (await page.getByTestId('trend-bar-'+i).boundingBox()).y;
+        assert.ok(await barTop(count-3) > y);
+        if (ui === 'da') {
+          // All scores below the reference in this fixture.
+          assert.ok(await barTop(count-1) > y);
+        } else {
+          assert.ok(Math.abs(await barTop(count-2) - y) < 1.1);
+          assert.ok(await barTop(count-1) < y);
+        }
       }
       await page.getByTestId('score-0').click();
       const selected = await score();

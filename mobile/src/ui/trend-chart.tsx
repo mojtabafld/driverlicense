@@ -5,10 +5,11 @@
 // its change as a green or red tag and whose it is; then each test as a round-ended bar in the ink's soft tint, as
 // tall as its percent, with its day under it. A tap on a bar picks it: it turns the full ink and grows a little, its
 // neighbours a shade deeper, the rest fade, and a tooltip over it shows its percent; a tap on the picked one opens its
-// review. A dashed line marks the pass mark (80%). (A dot graph and a line chart before, 2026-11-17 to 18.)
+// review. A dotted line marks 80% on a fixed scale. (A dot graph and a line chart before, 2026-11-17 to 18.)
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type TextStyle } from 'react-native';
 
+import Svg, { Line } from 'react-native-svg';
 import type { Attempt } from '@/lib/bank';
 import { RTL, t, tr } from '@/lib/i18n';
 import { faNum, fmtDate, pctOf } from '@/lib/logic';
@@ -52,16 +53,15 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
 
   const big = bigSize ?? (compact ? 28 : 34), text = cardInk ?? c.text;
   const tint = (a: number) => rgba(mix(text, c.link, 0.45), a);
-  const { w, h } = box;
+  const { w: width, h } = box;
+  const gutter = 34, w = Math.max(0, width - gutter);
   const barH = Math.max(20, h - LABEL - TIP);
   const gap = Math.min(n > 14 ? 4 : 8, w / Math.max(1, n) * 0.35);
   const colW = n ? (w - gap * (n - 1)) / n : 0;
-  // the bar itself: slim and tall as the component's, never wider than 24 however few the tests (Mojtaba 2026-11-18:
-  // with a few tests the bars were as wide as they were tall, round); a low score keeps a short pill, not a dot
-  const barW = Math.min(24, colW), least = Math.min(barW * 1.6, barH * 0.25);
-  // (heights against the best score shown, as the component's value / maxValue, so low scores still make tall bars; the
-  // pass mark shows only when it falls inside)
-  const top = Math.max(0.05, ...shown.map(pctOf)), scale = (v: number) => barH * Math.min(1, v / top);
+  // Keep the 80% reference in the same place across ranges, even for low scores.
+  const barW = Math.min(24, colW);
+  const heightOf = (v: number) => Math.max(2, barH * Math.min(1, v));
+  const referenceY = TIP + barH * (1 - PASS);
   // (a label under every bar while they fit, else every few)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 22))));
 
@@ -121,17 +121,15 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
       <View style={{ flex: 1, minHeight: minH }} onLayout={e => { const l = e.nativeEvent.layout; setBox({ w: l.width, h: l.height }); }}
         accessibilityRole="image" accessibilityLabel={tr('نمودار پیشرفت')}>
         {w > 0 && h > 0 && n ? (
-          <View style={{ position: 'absolute', top: 0, left: 0, width: w, height: h, direction: 'ltr' } as any}>
-            {/* the pass mark */}
-            {top >= PASS ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: TIP + barH - scale(PASS), borderTopWidth: 1, borderStyle: 'dashed', borderColor: c.ok, opacity: 0.6 }} /> : null}
+          <View style={{ position: 'absolute', top: 0, left: gutter, width: w, height: h, direction: 'ltr' } as any}>
             {shown.map((a, i) => {
               const sel = picked && i === at, near = picked && Math.abs(i - at) === 1;
-              const bh = Math.max(least, scale(pctOf(a)));
+              const bh = heightOf(pctOf(a));
               return (
                 <Pressable key={`b${i}`} testID={`score-${i}`} accessibilityRole="button" accessibilityLabel={`${fmtDate(a.at)}: ${pctStr(pctOf(a))}`}
                   onPress={() => { tap(); if (sel) onOpen(a); else setPick(i); }}
                   style={{ position: 'absolute', top: 0, height: h, left: i * (colW + gap), width: colW, alignItems: 'center' }}>
-                  <View style={{ position: 'absolute', top: TIP + barH - bh, height: bh, width: barW, borderRadius: barW / 2,
+                  <View testID={`trend-bar-${i}`} style={{ position: 'absolute', top: TIP + barH - bh, height: bh, width: barW, borderRadius: barW / 2,
                     backgroundColor: sel ? c.link : near ? tint(0.3) : picked ? tint(0.1) : i === n - 1 ? tint(0.45) : tint(0.2),  // (the newest a shade deeper until one is picked)
                     transform: [{ scaleX: sel ? 1.15 : near ? 1.05 : 1 }] }} />
                   {i % every === (n - 1) % every ? (
@@ -140,9 +138,18 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
                 </Pressable>
               );
             })}
+            <View pointerEvents="none" testID="trend-80" style={{ position: 'absolute', top: referenceY - 8,
+              left: -gutter, width, height: 16, flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
+              <T raw numberOfLines={1} style={{width: gutter, fontSize: 11, lineHeight: 16, fontWeight: '700',
+                color: c.link, textAlign: 'left' }}>{pctStr(PASS)}</T>
+              <Svg width={w} height={16}>
+                <Line x1={1} x2={w} y1={8} y2={8} stroke={text} strokeOpacity={0.78}
+                  strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
+              </Svg>
+            </View>
             {/* the picked bar's tooltip */}
             {picked && cur ? (() => {
-              const cx = at * (colW + gap) + colW / 2, bh = Math.max(least, scale(pctOf(cur))), tipW = 56;
+              const cx = at * (colW + gap) + colW / 2, bh = heightOf(pctOf(cur)), tipW = 56;
               return (
                 <View pointerEvents="none" style={{ position: 'absolute', top: Math.max(0, TIP + barH - bh - 28), left: Math.max(0, Math.min(w - tipW, cx - tipW / 2)), width: tipW, alignItems: 'center' }}>
                   <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: text }}>
