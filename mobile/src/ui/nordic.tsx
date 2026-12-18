@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { RTL, UI_LANG, tr } from '@/lib/i18n';
+import { faNum, SIZES } from '@/lib/logic';
+import { T, tap } from './kit';
+import { CardWash } from './service-carousel';
+import { Icon } from './icon';
+import { mix, rgba } from './palette';
+import { luminance, textOn } from './tabs/tab-look';
+import { useColors, useIsDark } from './theme';
+import type { NewTest } from './new-test';
+
+export const copy = (en: string, fa: string, da: string) => UI_LANG === 'fa' ? fa : UI_LANG === 'da' ? da : en;
+export const direction = RTL ? 'rtl' : 'ltr';
+// Keep the Nordic layout while deriving every surface from the account palette.
+export function useNordic() {
+  const dark = useIsDark(), theme = useColors();
+  const { accent, text: ink, surface } = theme;
+  const panel = dark ? mix(surface, accent, 0.045) : mix('#ffffff',accent,0.008);
+  const disk = mix(panel, accent, 0.16);
+  // Retain the hue on tinted badges, darkening or lightening only as needed.
+  let link = theme.link;
+  const bgLum = luminance(disk);
+  for (let step = 1; step <= 10; step++) {
+    const fg = luminance(link);
+    if ((Math.max(fg, bgLum) + 0.05) / (Math.min(fg, bgLum) + 0.05) >= 4.5) break;
+    link = mix(theme.link, ink, step / 10);
+  }
+  const onAccent = dark ? textOn(accent, theme.accentText) : '#ffffff';
+  // Keep the palette hue and give white text at least 4.5:1 on the lighter stop.
+  let button = accent;
+  for (let i = 1; !dark && i <= 20 && 1.05 / (luminance(button) + 0.05) < 4.5; i++) {
+    button = mix(accent, '#000000', i / 20);
+  }
+  const edge = mix(button, luminance(onAccent) > 0.5 ? '#000000' : '#ffffff', 0.09);
+  return {
+    dark, ink, accent, link, button, onAccent, edge, panel, disk,
+    background: [mix(theme.bg, accent, 0.025), mix(theme.bg, accent, 0.075)] as const,
+    line: mix(theme.line, accent, 0.12), tile: mix(panel, accent, dark ? .09 : .095),
+    track: mix(panel, accent, dark ? 0.23 : 0.17),
+    scrim: rgba(mix('#000000', accent, 0.14), 0.55),
+  };
+}
+
+export function NordicStart({ test, height, demo }: { test: NewTest; height: number; demo?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const c = useNordic(), ins = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= 900;
+  const close = () => setOpen(false);
+  const title = copy('Start test', 'شروع آزمون', 'Start prøve');
+  const disabled = !test.ready;
+  const choose = (n: number) => { tap(); close(); test.startWith(n); };
+  return <>
+    <Pressable testID="start-test" accessibilityRole="button" disabled={disabled}
+      accessibilityState={{ disabled, expanded: open }} accessibilityLabel={title}
+      onPress={() => { tap(); if (!test.randomLeft && !demo) test.startWith(0); else setOpen(true); }}
+      style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
+      <LinearGradient colors={[c.button,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
+        style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18,justifyContent:'center',gap:12 }}>
+        <T raw testID="start-test-label" style={{ textAlign: 'center', fontFamily: RTL?'Vazirmatn-700':'GSans-700', color: c.onAccent, fontSize: 18, lineHeight: 34 }}>{title}</T>
+        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={c.onAccent} size={22} />
+      </LinearGradient>
+    </Pressable>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <View style={{flex:1,justifyContent:wide?'center':'flex-end',backgroundColor:c.scrim,paddingTop:ins.top+10}}>
+        <Pressable accessibilityLabel={tr('بستن')} onPress={close} style={{position:'absolute',top:0,bottom:0,left:0,right:0}} />
+        <ScrollView style={{flexGrow:0, width:'100%',maxWidth:490,alignSelf:'center',backgroundColor:c.panel,borderRadius:wide?26:0,borderTopLeftRadius:26,borderTopRightRadius:26}}
+          contentContainerStyle={{padding:20,paddingBottom:ins.bottom+20,gap:9,direction}}>
+          <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+            <T style={{fontWeight:'700',fontSize:18,color:c.ink}}>{tr('تعداد سؤال‌ها')}</T>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('بستن')} hitSlop={8} onPress={close}><Icon name="xmark" color={c.ink} size={26}/></Pressable>
+          </View>
+          {[...SIZES].reverse().map(n => <Pressable key={n} accessibilityRole="button" testID={`start-${n}`} onPress={()=>choose(n)}
+            style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:14,backgroundColor:pressed||hovered?c.disk:c.tile})}>
+            <T raw style={{fontWeight:'700',color:c.ink}}>{copy(n+' questions', faNum(n)+' سؤال', n+' spørgsmål')}</T>
+            <Icon name={test.randomLeft?'chevronLeft':'lock'} size={21} color={c.link}/>
+          </Pressable>)}
+          {demo && <Pressable accessibilityRole="button" style={{padding:10}} onPress={()=>{close();demo();}}>
+            <T raw style={{color:c.link,textAlign:'center',fontWeight:'700'}}>{copy('Try 5 free questions','آزمون آزمایشی رایگان (۵ سؤال)','Prøv 5 gratis spørgsmål')}</T>
+          </Pressable>}
+        </ScrollView>
+      </View>
+    </Modal>
+  </>;
+}
+
+export function NordicIcon({ name, color, size=26, active=false }: { name:string; color:string; size?:number; active?:boolean }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    {name==='index' ? <Path fill={active?color:'none'} d="M3 10 12 2.5 21 10V21H14.6V14H9.4V21H3Z"/>
+      : name==='exam' ? <><Circle cx={12} cy={12} r={9.5}/><Circle cx={12} cy={12} r={2.6}/><Path d="M2.8 10.1 9.5 11.6M21.2 10.1 14.5 11.6M12 14.6V21.5"/></>
+      : name==='clock' ? <><Circle cx={12} cy={12} r={9.5}/><Path d="M12 6V12L16 14"/></>
+      : name==='learn' ? <Path d="M12 5Q7 2 2 4V20Q7 18 12 21Q17 18 22 20V4Q17 2 12 5V21"/>
+      : name==='warning' ? <Path d="M10.2 4Q12 1 13.8 4L22 18Q23 21 20 21H4Q1 21 2 18ZM12 9V13M12 17V17.2"/>
+      : <><Circle cx={12} cy={7} r={4.5}/><Path d="M3 21C3 11 21 11 21 21Z"/></>}
+  </Svg>;
+}
+
+export function NordicAction({prefix="home",name,label,count,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
+  const c = useNordic();
+  const wide = useWindowDimensions().width >= 900;
+  const hue = name === 'warning' ? 'purple' : 'blue';
+  const ink = c.dark ? '#ffffff' : c.ink;
+  const short = compact && !wide;
+  const font = RTL?'Vazirmatn-700':'GSans-700';
+  return (
+    <Pressable accessibilityRole="button" testID={prefix+'-'+name} onPress={()=>{tap();onPress();}}
+      style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
+        flex:1,minWidth:0,borderRadius:24,overflow:'hidden',alignItems:'center',
+        justifyContent:wide?'flex-start':'center',opacity:pressed?.85:1,backgroundColor:c.panel,
+        flexDirection:wide?'row':'column',paddingVertical:short?8:12,paddingHorizontal:wide?22:8,
+        gap:wide?18:4,transform:[{scale:pressed?.98:1},{translateY:hovered&&!pressed?-2:0}],
+      })}>
+      <CardWash tone={hue}/>
+      <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,.065)}}/>
+      <View style={{position:'absolute',end:wide?18:11,top:wide?18:11,opacity:.65}}>
+        <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
+      </View>
+      <View testID={prefix+'-art-'+name} style={{zIndex:1}}>
+        <NordicIcon name={name} color={ink} size={wide?54:short?36:44}/>
+      </View>
+      <View style={{alignItems:wide?'flex-start':'center',gap:short?2:6,...(wide?{flex:1,paddingEnd:10}:null)}}>
+        <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:wide?undefined:'center',fontFamily:font,
+          fontSize:wide?19:short?14:15,color:ink,lineHeight:wide?26:20}}>{label}</T>
+        {count != null && <View style={{paddingHorizontal:14,borderRadius:16,backgroundColor:c.panel}}>
+          <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:wide?17:14,fontFamily:font,lineHeight:wide?27:21}}>{faNum(count)}</T>
+        </View>}
+      </View>
+    </Pressable>
+  );
+}

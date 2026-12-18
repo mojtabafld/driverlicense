@@ -1,0 +1,328 @@
+// The web app in a real browser (CI, after the web app is built; Mojtaba 2026-11-15: «CI/CD کامل»): the server is started
+// with a file database in a temporary folder and the built app (app-web), a guest signs in, and the main pages open
+// without an error, and the home start button starts a test. Needs the `playwright` package and its Chromium:
+// `npm run test:e2e` (the workflow installs them).
+'use strict';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+const PORT = 3980 + Math.floor(Math.random() * 9);
+const B = `http://127.0.0.1:${PORT}`;
+let server, dir, browser, log = '';
+
+before(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tp-e2e-'));
+  const env = { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DB_FILE: path.join(dir, 'db.json') };
+  for (const k of ['TP_VAULT_SECRET', 'ORACLE_CONNECT_STRING', 'DATABASE_URL', 'OCI_BUCKET', 'INVITE_CODE']) delete env[k];
+  server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  server.stdout.on('data', d => { log += d; });
+  server.stderr.on('data', d => { log += d; });
+  let up = false;
+  for (let i = 0; i < 60 && !up; i++) {
+    try { const r = await fetch(`${B}/api/health`); up = r.ok && (await r.json()).db; } catch { /* not up yet */ }
+    if (!up) await new Promise(r => setTimeout(r, 500));
+  }
+  if (!up) throw new Error(`the server did not start:\n${log}`);
+  browser = await chromium.launch();
+});
+after(async () => {
+  if (browser) await browser.close();
+  if (server) server.kill();
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// A page of the app as a signed-in guest in the given language, with every page error collected.
+async function createGuest() {
+  const r = await fetch(`${B}/api/guest`, { method: 'POST', headers: { 'x-client': 'app' } });
+  assert.equal(r.status, 200, 'guest');
+  const { token } = await r.json();
+  return token;
+}
+
+// The three read-only mock history cases share a guest, each with its own browser storage.
+let dashboardGuest;
+async function open(pathname, ui = 'fa', scheme) {
+  const token = scheme ? await (dashboardGuest ??= createGuest()) : await createGuest();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const palette = scheme ? ({en:'violet',fa:'emerald',da:'coral'})[ui] : undefined;
+  await ctx.addInitScript(([t, u, palette]) => {
+    if (palette) localStorage.setItem('tp.palette', palette);
+    localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
+  }, [token, ui, palette]);
+  if (scheme) {
+    await ctx.route('**/api/courseprogress', route => route.fulfill({
+      json: { done: ui === 'da' ? {} : { 'car-check': 100, belts: 200, 'retired-lesson': 300 } }
+    }));
+    await ctx.route('**/api/me', async route => {
+      const response = await route.fetch();
+      const json = await response.json();
+      // Match the account locale to the isolated browser, just as on a returning visit.
+      json.settings = { ...json.settings, ui, palette, langChosen: true };
+      const results = [[4,25],[9,25],[25,25],[8,10],[4,5],[12,15],[16,20],[0,5],[14,15],[10,20],[20,25],[22,25]];
+      json.attempts = results.map(([right, total], i) => {
+        const score = ui === 'da' ? Math.min(right, Math.floor(total * 0.72)) : right;
+        return {
+          mode: 'new', at: Date.now() - (12-i)*2*86400000, secs: 150,
+          items: Array.from({length: total}, (_, j) => ({id: i*25+j+1, ok: j<score, w: Number(j>=score)}))
+        };
+      });
+      await route.fulfill({response, json});
+    });
+  }
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  if (scheme) await page.emulateMedia({ colorScheme: scheme });
+  await page.goto(B + pathname);
+  // (a first-run screen, if one shows, is passed)
+  const next = page.getByText(/^(Continue|ادامه|Fortsæt)$/).last();
+  if (await next.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)) { await next.click(); await page.goto(B + pathname); }
+  return { page, ctx, errors };
+}
+
+test('home opens and the Nordic start button starts a test', async () => {
+  const { page, ctx, errors } = await open('/');
+  await page.getByTestId('start-test').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(3000);   // (the page settles: its cards rise in)
+  await page.getByTestId('start-test').click();
+  await page.getByTestId('start-10').click();
+  await page.waitForURL(/\/run/, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+for (const [p, ui] of [['/learn', 'en'], ['/exam', 'fa'], ['/settings', 'da']]) {
+  test(`${p} opens (${ui})`, async () => {
+    const { page, ctx, errors } = await open(p, ui);
+    await page.getByRole('tablist').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    assert.equal(await page.getByText(/^(This page didn't open|این صفحه باز نشد)/).count(), 0);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+async function checkActionIcon(page, id) {
+  const icon = page.getByTestId(id);
+  assert.equal(await icon.evaluate(el => getComputedStyle(el).zIndex), '1');
+  const svg = icon.locator('svg');
+  assert.equal(await svg.getAttribute('fill'), 'none');
+  assert.equal(await svg.locator('[transform], ellipse, linearGradient, filter').count(), 0);
+  assert.equal(await svg.evaluate(el => getComputedStyle(el).transform), 'none');
+}
+
+// The 10/20 fixture must meet the midpoint, 30 percentage points below the pass mark,
+// even on a chart without a perfect score to use as a reference.
+async function checkHalfScore(page, i, ui) {
+  const track = await page.getByTestId('trend-track-'+i).boundingBox();
+  const bar = await page.getByTestId('trend-bar-'+i).boundingBox();
+  const half = await page.getByTestId('trend-50').boundingBox();
+  const pass = await page.getByTestId('trend-80').boundingBox();
+  assert.ok(track.height > 0);
+  assert.ok(Math.abs(bar.height - track.height * 0.5) < 1);
+  assert.ok(Math.abs(bar.y - (half.y + half.height / 2)) < 1);
+  assert.ok(Math.abs(bar.y - (pass.y + pass.height / 2) - track.height * 0.3) < 1);
+  const label = page.getByTestId('trend-score-'+i);
+  assert.equal(await label.innerText(), ui === 'fa' ? '۵۰٪' : '50%');
+  assert.equal(await label.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+}
+
+for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
+  test('Nordic dashboard ' + ui + ' ' + scheme, async () => {
+    const { page, ctx, errors } = await open('/', ui, scheme);
+    try {
+      await page.getByTestId('score-9').waitFor({timeout:15000});
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator('html').getAttribute('lang'), ui);
+      assert.equal(await page.getByRole('tab').count(), 4);
+      const accent = await page.getByTestId('home-readiness').locator('stop').first().getAttribute('stop-color');
+      const hex = {en:'#6a45e8',fa:'#34d399',da:'#e5502f'}[ui];
+      const rgb = hex.slice(1).match(/../g).map(x => parseInt(x, 16)).join(', ');
+      assert.equal(await page.getByTestId('home-readiness').locator('stop').first().evaluate(s=>getComputedStyle(s).stopColor), 'rgb('+rgb+')', accent);
+      const expected = ui === 'fa' ? '۲' : ui === 'da' ? '0' : '2';
+      await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
+      assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
+      await checkCenteredGauge(page);
+      for (const id of ['home-art-learn','home-art-warning']) await checkActionIcon(page,id);
+      const tiles = await page.getByTestId('home-warning').boundingBox();
+      const bar = await page.getByRole('tablist').boundingBox();
+      assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
+      const score = () => page.getByTestId('trend-value').innerText();
+      const latest = await score();
+      if (ui === 'en') assert.equal(latest, '88');
+      for (const [range, count] of [['week',3],['month',12],['ten',10]]) {
+        await page.getByTestId('trend-'+range).click();
+        assert.equal(await page.locator('[data-testid^="score-"]').count(), count);
+        const mark = page.getByTestId('trend-80');
+        await mark.locator('line[stroke-dasharray]').waitFor({state:'attached', timeout:5000});
+        assert.equal((await mark.innerText()).trim(), ui === 'fa' ? '۸۰٪' : '80%');
+        const box = await mark.boundingBox();
+        const y = box.y + box.height / 2;
+        const barTop = async i => (await page.getByTestId('trend-bar-'+i).boundingBox()).y;
+        await checkHalfScore(page,count-3,ui);
+        if (ui === 'da') {
+          // All scores below the reference in this fixture.
+          assert.ok(await barTop(count-1) > y);
+        } else {
+          assert.ok(Math.abs(await barTop(count-2) - y) < 1.1);
+          assert.ok(await barTop(count-1) < y);
+        }
+      }
+      if (ui === 'en') {
+        const fraction = () => page.getByTestId('trend-fraction').innerText();
+        assert.equal(await fraction(), '22/25');
+        const height = i => page.getByTestId('trend-bar-'+i).evaluate(el => el.getBoundingClientRect().height);
+        const full = await height(0);
+        assert.ok(full > 0);
+        for (const [i, ratio, percent] of [[1,'8/10',80],[2,'4/5',80],[3,'12/15',80],[4,'16/20',80],
+          [5,'0/5',0],[6,'14/15',93],[7,'10/20',50],[8,'20/25',80]]) {
+          await page.getByTestId('score-'+i).click();
+          assert.equal(await score(), String(percent));
+          assert.equal(await fraction(), ratio);
+          assert.ok(Math.abs(await height(i) - full * percent / 100) < 1);
+        }
+      }
+      await page.getByTestId(ui === 'da' ? 'score-5' : 'score-0').click();
+      if (ui === 'en') {
+        assert.equal(await score(), '100');
+        assert.equal(await page.getByTestId('trend-fraction').innerText(), '25/25');
+      }
+      const selected = await score();
+      assert.notEqual(selected, latest);
+      await page.getByTestId('expand-progress').click();
+      assert.equal(await score(), selected);
+      await checkHalfScore(page,7,ui);
+      await page.getByTestId('close-progress').click();
+      assert.equal(await score(), selected);
+      const surface = id => page.getByTestId(id).evaluate(el => {
+        const { backgroundColor, borderRadius } = getComputedStyle(el);
+        return [backgroundColor, borderRadius];
+      });
+      const checkLabel = async () => {
+        if (scheme === 'light') assert.equal(await page.getByTestId('start-test-label').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+      };
+      await checkLabel();
+      const panel = await surface('home-progress'), tile = await surface('home-warning');
+      const checkTile = async id => {
+        assert.equal((await surface(id))[1], '24px');
+        const gradients = await page.getByTestId(id).evaluate(el =>
+          [...el.querySelectorAll('div')].map(e => getComputedStyle(e).backgroundImage)
+            .filter(bg => bg.includes('linear-gradient')));
+        assert.ok(gradients.length >= 2, id);
+        return gradients;
+      };
+      const mistakes = await page.getByTestId('home-count-warning').innerText();
+      const blue = await checkTile('home-learn'), purple = await checkTile('home-warning');
+      assert.notDeepEqual(blue, purple);
+      await page.getByTestId('home-warning').click();
+      await page.waitForURL(/\/mistakes/);
+      await page.goto(B + '/exam');
+      await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
+      await checkLabel();
+      for (const id of ['exam-art-clock','exam-art-warning']) await checkActionIcon(page,id);
+      for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
+      for (const id of ['exam-clock','exam-warning']) assert.deepEqual(await surface(id), tile);
+      assert.deepEqual(await checkTile('exam-clock'), blue);
+      assert.deepEqual(await checkTile('exam-warning'), purple);
+      assert.equal(await page.getByTestId('exam-count-warning').innerText(), mistakes);
+      await page.locator('[data-testid^="daily-bar-fill-"]').last().click();
+      await page.getByTestId('daily-tests-selection').waitFor({timeout:5000});
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); }
+  });
+}
+
+async function fits(page, id) {
+  const box = await page.getByTestId(id).boundingBox();
+  assert.ok(box && box.width > 0 && box.x >= -1 && box.x + box.width <= page.viewportSize().width + 1,
+    id + ' is outside the viewport: ' + JSON.stringify(box));
+  return box;
+}
+
+async function checkCenteredGauge(page) {
+  const card = await fits(page,'home-readiness-card');
+  const surface = await page.getByTestId('home-readiness-card').evaluate(el => {
+    const {backgroundColor, backgroundImage, borderWidth, boxShadow} = getComputedStyle(el);
+    return {backgroundColor, backgroundImage, borderWidth, boxShadow};
+  });
+  assert.deepEqual(surface, {
+    backgroundColor:'rgba(0, 0, 0, 0)', backgroundImage:'none', borderWidth:'0px', boxShadow:'none'
+  });
+  const dial = await fits(page,'home-readiness');
+  // The Tests tab can remain mounted with its own start button.
+  const start = await page.getByTestId('start-test').filter({visible:true}).boundingBox();
+  assert.ok(start && start.width > 0, 'Missing home start button');
+  assert.equal(await page.getByTestId('home-scene').count(), 0);
+  const center = card.x + card.width/2;
+  for (const box of [dial, start]) {
+    assert.ok(Math.abs(box.x + box.width/2 - center) <= 1, JSON.stringify({card, box}));
+  }
+  assert.ok(dial.y + dial.height <= start.y, JSON.stringify({dial, start}));
+}
+
+for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812,'dark'],['da',320,640,'light']]) {
+  test('Sign-in layout and email routes ' + ui, async () => {
+    const ctx = await browser.newContext({viewport:{width,height},colorScheme:scheme});
+    try {
+      await ctx.addInitScript(lang => {
+        localStorage.setItem('tp.onboarded','4');
+        localStorage.setItem('tp.ui',lang);
+      },ui);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', err => errors.push(err.message));
+      await page.goto(B + (ui === 'da' ? '/app/login' : '/login'));
+      await page.getByTestId('sign-email').waitFor({timeout:15000});
+      await page.evaluate(()=>document.fonts.ready);
+      const scene = await fits(page,'sign-illustration'), form = await fits(page,'sign-form');
+      assert.ok(width >= 900 ? scene.x + scene.width <= form.x+1 : scene.y+scene.height <= form.y+1);
+      await fits(page,'sign-guest');
+      await page.getByTestId('sign-email').click();
+      await page.getByTestId(ui==='da'?'sign-register':'sign-login').click();
+      await page.getByTestId('sign-step').locator('input').first().waitFor({timeout:5000});
+      await fits(page,'sign-step');
+      assert.deepEqual(errors,[]);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('Responsive navigation and dashboard grid across all four tabs', async () => {
+  const {page,ctx,errors} = await open('/','en','light');
+  try {
+    await page.setViewportSize({width:1366,height:850});
+    await page.getByTestId('desktop-nav').waitFor({timeout:8000});
+    await page.getByTestId('score-9').waitFor({timeout:10000});
+    await checkCenteredGauge(page);
+    await checkHalfScore(page,7,'en');
+    const chart = await fits(page,'home-progress'), learn = await fits(page,'home-learn');
+    assert.ok(learn.x >= chart.x+chart.width-1);
+    for (const [tab, id] of [['exam','daily-tests-card'],['learn','course-resume'],['settings','settings-profile']]) {
+      await page.getByTestId('nav-'+tab).click();
+      await page.getByTestId(id).waitFor({timeout:10000});
+      await fits(page,id);
+    }
+    await page.setViewportSize({width:360,height:720});
+    await page.getByTestId('mobile-nav').waitFor({timeout:5000});
+    await page.getByTestId('nav-index').click();
+    await page.getByTestId('home-readiness').waitFor({timeout:8000});
+    await checkCenteredGauge(page);
+    for (const id of ['home-progress','home-warning','mobile-nav']) await fits(page,id);
+    await page.setViewportSize({width:320,height:640});
+    await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
+    await fits(page,'trend-ten');
+    await checkCenteredGauge(page);
+    await fits(page,'home-warning');
+    await checkHalfScore(page,7,'en');
+    await page.getByTestId('trend-month').click();
+    await page.getByTestId('score-9').click();
+    assert.equal(await page.getByTestId('trend-value').innerText(),'50');
+    assert.equal(await page.getByTestId('trend-fraction').innerText(),'10/20');
+    await checkHalfScore(page,9,'en');
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
