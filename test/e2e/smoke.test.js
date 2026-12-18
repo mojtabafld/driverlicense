@@ -64,7 +64,7 @@ async function open(pathname, ui = 'fa', scheme) {
       const json = await response.json();
       // Match the account locale to the isolated browser, just as on a returning visit.
       json.settings = { ...json.settings, ui, palette, langChosen: true };
-      const results = [[4,25],[9,25],[25,25],[8,10],[4,5],[12,15],[16,20],[0,5],[14,15],[17,25],[20,25],[22,25]];
+      const results = [[4,25],[9,25],[25,25],[8,10],[4,5],[12,15],[16,20],[0,5],[14,15],[10,20],[20,25],[22,25]];
       json.attempts = results.map(([right, total], i) => {
         const score = ui === 'da' ? Math.min(right, Math.floor(total * 0.72)) : right;
         return {
@@ -107,6 +107,31 @@ for (const [p, ui] of [['/learn', 'en'], ['/exam', 'fa'], ['/settings', 'da']]) 
   });
 }
 
+async function checkActionIcon(page, id) {
+  const icon = page.getByTestId(id);
+  assert.equal(await icon.evaluate(el => getComputedStyle(el).zIndex), '1');
+  const svg = icon.locator('svg');
+  assert.equal(await svg.getAttribute('fill'), 'none');
+  assert.equal(await svg.locator('[transform], ellipse, linearGradient, filter').count(), 0);
+  assert.equal(await svg.evaluate(el => getComputedStyle(el).transform), 'none');
+}
+
+// The 10/20 fixture must meet the midpoint, 30 percentage points below the pass mark,
+// even on a chart without a perfect score to use as a reference.
+async function checkHalfScore(page, i, ui) {
+  const track = await page.getByTestId('trend-track-'+i).boundingBox();
+  const bar = await page.getByTestId('trend-bar-'+i).boundingBox();
+  const half = await page.getByTestId('trend-50').boundingBox();
+  const pass = await page.getByTestId('trend-80').boundingBox();
+  assert.ok(track.height > 0);
+  assert.ok(Math.abs(bar.height - track.height * 0.5) < 1);
+  assert.ok(Math.abs(bar.y - (half.y + half.height / 2)) < 1);
+  assert.ok(Math.abs(bar.y - (pass.y + pass.height / 2) - track.height * 0.3) < 1);
+  const label = page.getByTestId('trend-score-'+i);
+  assert.equal(await label.innerText(), ui === 'fa' ? '۵۰٪' : '50%');
+  assert.equal(await label.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+}
+
 for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
   test('Nordic dashboard ' + ui + ' ' + scheme, async () => {
     const { page, ctx, errors } = await open('/', ui, scheme);
@@ -123,9 +148,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
       await checkCenteredGauge(page);
-      for (const id of ['home-art-learn','home-art-warning']) {
-        assert.equal(await page.getByTestId(id).evaluate(el=>getComputedStyle(el).zIndex),'1');
-      }
+      for (const id of ['home-art-learn','home-art-warning']) await checkActionIcon(page,id);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
@@ -141,7 +164,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
         const box = await mark.boundingBox();
         const y = box.y + box.height / 2;
         const barTop = async i => (await page.getByTestId('trend-bar-'+i).boundingBox()).y;
-        assert.ok(await barTop(count-3) > y);
+        await checkHalfScore(page,count-3,ui);
         if (ui === 'da') {
           // All scores below the reference in this fixture.
           assert.ok(await barTop(count-1) > y);
@@ -157,7 +180,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
         const full = await height(0);
         assert.ok(full > 0);
         for (const [i, ratio, percent] of [[1,'8/10',80],[2,'4/5',80],[3,'12/15',80],[4,'16/20',80],
-          [5,'0/5',0],[6,'14/15',93],[8,'20/25',80]]) {
+          [5,'0/5',0],[6,'14/15',93],[7,'10/20',50],[8,'20/25',80]]) {
           await page.getByTestId('score-'+i).click();
           assert.equal(await score(), String(percent));
           assert.equal(await fraction(), ratio);
@@ -173,6 +196,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       assert.notEqual(selected, latest);
       await page.getByTestId('expand-progress').click();
       assert.equal(await score(), selected);
+      await checkHalfScore(page,7,ui);
       await page.getByTestId('close-progress').click();
       assert.equal(await score(), selected);
       const surface = id => page.getByTestId(id).evaluate(el => {
@@ -200,6 +224,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.goto(B + '/exam');
       await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
       await checkLabel();
+      for (const id of ['exam-art-clock','exam-art-warning']) await checkActionIcon(page,id);
       for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
       for (const id of ['exam-clock','exam-warning']) assert.deepEqual(await surface(id), tile);
       assert.deepEqual(await checkTile('exam-clock'), blue);
@@ -273,6 +298,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('desktop-nav').waitFor({timeout:8000});
     await page.getByTestId('score-9').waitFor({timeout:10000});
     await checkCenteredGauge(page);
+    await checkHalfScore(page,7,'en');
     const chart = await fits(page,'home-progress'), learn = await fits(page,'home-learn');
     assert.ok(learn.x >= chart.x+chart.width-1);
     for (const [tab, id] of [['exam','daily-tests-card'],['learn','course-resume'],['settings','settings-profile']]) {
@@ -291,6 +317,12 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await fits(page,'trend-ten');
     await checkCenteredGauge(page);
     await fits(page,'home-warning');
+    await checkHalfScore(page,7,'en');
+    await page.getByTestId('trend-month').click();
+    await page.getByTestId('score-9').click();
+    assert.equal(await page.getByTestId('trend-value').innerText(),'50');
+    assert.equal(await page.getByTestId('trend-fraction').innerText(),'10/20');
+    await checkHalfScore(page,9,'en');
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });

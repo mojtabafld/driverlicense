@@ -1,12 +1,4 @@
-import { bold, medium } from './studio';
-// Home's progress chart, in the «Mini Chart»'s design since 2026-11-18 (Mojtaba sent the component,
-// src/components/ui/mini-chart.tsx, kept as it came for the web with Tailwind; drawn here with React Native so the web
-// and the phones share it). At the top a softly pulsing green dot before the title, the range at the other end (the
-// last 10 tests, the last week, the last month), and under them the picked test's score with a smaller percent sign,
-// its change as a green or red tag and whose it is; then each test as a round-ended bar in the ink's soft tint, as
-// tall as its percent, with its day under it. A tap on a bar picks it: it turns the full ink and grows a little, its
-// neighbours a shade deeper, the rest fade, and a tooltip over it shows its percent; a tap on the picked one opens its
-// review. A dotted line marks 80% on a fixed scale. (A dot graph and a line chart before, 2026-11-17 to 18.)
+// Each exam has its own question count. Draw every result on the same 0–100% scale.
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type TextStyle } from 'react-native';
 
@@ -17,6 +9,7 @@ import { faNum, fmtDate, pctOf, scoreOf } from '@/lib/logic';
 import { Icon } from './icon';
 import { T, tap } from './kit';
 import { mix, rgba } from './palette';
+import { bold, medium } from './studio';
 import { useColors, useIsDark } from './theme';
 
 type Range = 'ten' | 'week' | 'month';
@@ -25,7 +18,7 @@ const RANGES: { id: Range; label: () => string }[] = [
   { id: 'week', label: () => tr('هفته') },
   { id: 'month', label: () => tr('ماه') },
 ];
-const PASS = 0.8, DAY = 864e5, LABEL = 18, TIP = 30;
+const PASS = 0.8, DAY = 864e5, DATE_H = 18, SCORE_H = 28;
 const WEB = Platform.OS === 'web';
 // the day of the month in Copenhagen, under a bar
 const dayOf = (at: number) => Number(new Date(at).toLocaleDateString('en-GB', { timeZone: 'Europe/Copenhagen', day: 'numeric' }));
@@ -43,26 +36,38 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
     const from = now - (range === 'week' ? 7 : 30) * DAY;
     return attempts.filter(a => a.at >= from);
   }, [attempts, range, now]);
+  const scores = useMemo(() => shown.map(pctOf), [shown]);
   const n = shown.length;
   const picked = pick != null && pick < n;
   const at = picked ? pick : n - 1;
   const cur = shown[at], prev = at > 0 ? shown[at - 1] : (at === 0 && cur ? attempts[attempts.indexOf(cur) - 1] : undefined);
-  const diff = cur && prev ? Math.round((pctOf(cur) - pctOf(prev)) * 100) : null;
-  // (shown as it is, no count-up: Mojtaba 2026-11-18)
-  const counted = cur ? Math.round(pctOf(cur) * 100) : 0;
-  const pctStr = (v: number) => `${faNum(Math.round(v * 100))}${RTL ? '٪' : '%'}`;
+  const diff = cur && prev ? Math.round((scores[at] - pctOf(prev)) * 100) : null;
+  const percent = (v: number) => faNum(Math.round(v * 100));
+  const pctStr = (v: number) => percent(v) + (RTL ? '٪' : '%');
 
   const big = bigSize ?? (compact ? 28 : 34), text = cardInk ?? c.text;
   const tint = (a: number) => rgba(mix(text, c.link, 0.45), a);
   const { w: width, h } = box;
   const gutter = 34, w = Math.max(0, width - gutter);
-  const barH = Math.max(20, h - LABEL - TIP);
-  const gap = Math.min(n > 14 ? 4 : 8, w / Math.max(1, n) * 0.35);
-  const colW = n ? (w - gap * (n - 1)) / n : 0;
-  // Keep the 80% reference in the same place across ranges, even for low scores.
-  const barW = Math.min(width>480?32:22, colW);
+  const barH = Math.max(20, h - DATE_H - SCORE_H);
+  const colW = w / Math.max(1, n);
+  const barW = Math.min(width>480?32:22, colW * 0.72);
+  // Only the fill and guides use this height. Text and dates sit outside the plot.
   const heightOf = (v: number) => barH * v;
-  const referenceY = TIP + barH * (1 - PASS);
+  const yOf = (v: number) => SCORE_H + barH - heightOf(v);
+  const showScores = colW >= 23;
+  const guide = (level: number) => {
+    const pass = level === PASS;
+    return <View pointerEvents="none" testID={'trend-'+level*100} style={{ position:'absolute', top:yOf(level)-8,
+      left:-gutter, width, height:16, flexDirection:'row', alignItems:'center', direction:'ltr' }}>
+      <T raw numberOfLines={1} style={{width:gutter, fontSize:11, lineHeight:16, fontWeight:pass?'700':'500',
+        color:pass?c.link:c.muted, textAlign:'center', paddingRight:4}}>{pctStr(level)}</T>
+      {pass ? <Svg width={w} height={16}>
+        <Line x1={1} x2={w} y1={8} y2={8} stroke={text} strokeOpacity={0.78}
+          strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
+      </Svg> : <View style={{width:w, height:1, backgroundColor:rgba(text,0.12)}}/>}
+    </View>;
+  };
   // (a label under every bar while they fit, else every few)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 22))));
 
@@ -107,7 +112,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: width < 310 ? 5 : 8 }}>
           {/* (the number and a smaller percent sign after it, in the reading order: the sign at its left in Persian) */}
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-            <T testID="trend-value" raw style={{ fontSize: big, lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-600' : 'GSans-600', color: text }}>{cur ? faNum(counted) : '–'}</T>
+            <T testID="trend-value" raw style={{ fontSize: big, lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-600' : 'GSans-600', color: text }}>{cur ? percent(scores[at]) : '–'}</T>
             {cur ? <T raw style={{ fontSize: Math.round(big * 0.55), lineHeight: Math.round(big * 1.3), fontFamily: RTL ? 'Vazirmatn-400' : 'GSans-400', color: c.muted, marginStart: 2 } as object}>{RTL ? '٪' : '%'}</T> : null}
           </View>
           {cur ? (
@@ -129,42 +134,40 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
         accessibilityRole="image" accessibilityLabel={tr('نمودار پیشرفت')}>
         {w > 0 && h > 0 && n ? (
           <View style={{ position: 'absolute', top: 0, left: gutter, width: w, height: h, direction: 'ltr' } as any}>
+            {barH >= 46 && guide(0.5)}
             {shown.map((a, i) => {
               const sel = picked && i === at, near = picked && Math.abs(i - at) === 1;
-              const bh = heightOf(pctOf(a));
+              const value = scores[i], label = pctStr(value);
+              const active = i === at;
               return (
-                <Pressable key={`b${i}`} testID={`score-${i}`} accessibilityRole="button" accessibilityLabel={`${fmtDate(a.at)}: ${pctStr(pctOf(a))}`}
+                <Pressable key={`b${i}`} testID={`score-${i}`} accessibilityRole="button"
+                  accessibilityLabel={`${fmtDate(a.at)}: ${label}`} accessibilityState={{selected:active}}
                   onPress={() => { tap(); if (sel) onOpen(a); else setPick(i); }}
-                  style={{ position: 'absolute', top: 0, height: h, left: i * (colW + gap), width: colW, alignItems: 'center' }}>
-                  <View testID={`trend-bar-${i}`} style={{ position: 'absolute', top: TIP + barH - bh, height: bh, width: barW, borderRadius: barW / 2,
-                    backgroundColor: sel ? c.link : near ? tint(0.3) : picked ? tint(0.1) : i === n - 1 ? c.link : tint(0.32),  // (the newest a shade deeper until one is picked)
-                    transform: [{ scaleX: sel ? 1.15 : near ? 1.05 : 1 }] }} />
+                  style={{position:'absolute', top:0, height:h, left:i*colW, width:colW, alignItems:'center'}}>
+                  {showScores && <T raw testID={`trend-score-${i}`} numberOfLines={1} adjustsFontSizeToFit
+                    style={{position:'absolute', top:3, width:colW, textAlign:'center', lineHeight:18,
+                      fontFamily:active?bold:medium, fontSize:colW<27?9:colW<33?10:compact?11:12,
+                      color:active?c.link:c.muted}}>{label}</T>}
+                  <View testID={`trend-track-${i}`} style={{position:'absolute', top:SCORE_H, height:barH,
+                    width:barW, borderRadius:barW/2, backgroundColor:tint(dark?0.12:0.065)}}>
+                    <View testID={`trend-bar-${i}`} style={{position:'absolute', bottom:0, width:barW,
+                      height:heightOf(value), borderRadius:barW/2,
+                      backgroundColor:active?c.link:near?tint(0.32):picked?tint(0.2):tint(0.38)}}/>
+                  </View>
                   {i % every === (n - 1) % every ? (
-                    <T raw numberOfLines={1} style={{ position: 'absolute', bottom: 0, fontSize: compact?10:12, lineHeight: 14, fontWeight: '500', color: sel ? text : c.muted, opacity: sel ? 1 : 0.86, width: 30, textAlign: 'center' }}>{faNum(dayOf(a.at))}</T>
+                    <T raw numberOfLines={1} style={{ position:'absolute', bottom:0, fontSize:compact?10:12, lineHeight:14,
+                      fontWeight:'500', color:active?text:c.muted, width:30, textAlign:'center' }}>{faNum(dayOf(a.at))}</T>
                   ) : null}
                 </Pressable>
               );
             })}
-            <View pointerEvents="none" testID="trend-80" style={{ position: 'absolute', top: referenceY - 8,
-              left: -gutter, width, height: 16, flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
-              <T raw numberOfLines={1} style={{width: gutter, fontSize: 11, lineHeight: 16, fontWeight: '700',
-                color: c.link, textAlign: 'center', paddingRight: 4 }}>{pctStr(PASS)}</T>
-              <Svg width={w} height={16}>
-                <Line x1={1} x2={w} y1={8} y2={8} stroke={text} strokeOpacity={0.78}
-                  strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
-              </Svg>
-            </View>
-            {/* the picked bar's tooltip */}
-            {picked && cur ? (() => {
-              const cx = at * (colW + gap) + colW / 2, bh = heightOf(pctOf(cur)), tipW = 56;
-              return (
-                <View pointerEvents="none" style={{ position: 'absolute', top: Math.max(0, TIP + barH - bh - 28), left: Math.max(0, Math.min(w - tipW, cx - tipW / 2)), width: tipW, alignItems: 'center' }}>
-                  <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: text }}>
-                    <T raw numberOfLines={1} style={{ fontSize: 12, lineHeight: 17, fontWeight: '600', color: c.bg }}>{pctStr(pctOf(cur))}</T>
-                  </View>
-                </View>
-              );
-            })() : null}
+            {guide(PASS)}
+            {/* Dense ranges have room for just the selected score. Keep it clear of both guides. */}
+            {!showScores && <View pointerEvents="none" style={{position:'absolute', top:0,
+              left:Math.max(0, Math.min(w-50, (at+0.5)*colW-25)), width:50, alignItems:'center'}}>
+              <T raw testID={`trend-score-${at}`} numberOfLines={1} style={{fontSize:12, lineHeight:22, fontFamily:bold,
+                color:c.link}}>{pctStr(scores[at])}</T>
+            </View>}
           </View>
         ) : null}
         {!n ? (

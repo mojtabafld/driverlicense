@@ -1,4 +1,3 @@
-import { StudyArt } from './study-art';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,7 +118,9 @@ export function NordicAction({prefix="home",name,label,count,onPress,compact}:{p
       <View style={{position:'absolute',end:wide?18:11,top:wide?18:11,opacity:.65}}>
         <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
       </View>
-      <View testID={prefix+'-art-'+name} style={{zIndex:1}}><StudyArt name={name} size={wide?82:short?48:61}/></View>
+      <View testID={prefix+'-art-'+name} style={{zIndex:1}}>
+        <NordicIcon name={name} color={ink} size={wide?54:short?36:44}/>
+      </View>
       <View style={{alignItems:wide?'flex-start':'center',gap:short?2:6,...(wide?{flex:1,paddingEnd:10}:null)}}>
         <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:wide?undefined:'center',fontFamily:font,
           fontSize:wide?19:short?14:15,color:ink,lineHeight:wide?26:20}}>{label}</T>
