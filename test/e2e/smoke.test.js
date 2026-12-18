@@ -123,7 +123,6 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       const expected = ui === 'fa' ? '۲' : ui === 'da' ? '0' : '2';
       await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
-      await proof(page,'login'+ui);
       const scene = await fits(page,'home-scene'), dial = await fits(page,'home-readiness');
       // Keep the illustration beside the gauge in both writing directions.
       assert.ok(ui === 'fa' ? scene.x < dial.x : scene.x > dial.x);
@@ -241,9 +240,10 @@ for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', err => errors.push(err.message));
-      await page.goto(B+'/login');
+      await page.goto(B + (ui === 'da' ? '/app/login' : '/login'));
       await page.getByTestId('sign-email').waitFor({timeout:15000});
       await page.evaluate(()=>document.fonts.ready);
+      await proof(page,'login'+ui);
       const scene = await fits(page,'sign-illustration'), form = await fits(page,'sign-form');
       assert.ok(width >= 900 ? scene.x + scene.width <= form.x+1 : scene.y+scene.height <= form.y+1);
       await fits(page,'sign-guest');
@@ -276,6 +276,11 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('nav-index').click();
     await page.getByTestId('home-readiness').waitFor({timeout:8000});
     for (const id of ['home-readiness','home-progress','home-warning','mobile-nav']) await fits(page,id);
+    await page.setViewportSize({width:320,height:640});
+    await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
+    await fits(page,'trend-ten');
+    await fits(page,'home-readiness');
+    await fits(page,'home-warning');
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
