@@ -222,7 +222,9 @@ async function fits(page, id) {
 async function checkCenteredGauge(page) {
   const card = await fits(page,'home-readiness-card');
   const dial = await fits(page,'home-readiness');
-  const start = await fits(page,'start-test');
+  // The Tests tab can remain mounted with its own start button.
+  const start = await page.getByTestId('start-test').filter({visible:true}).boundingBox();
+  assert.ok(start && start.width > 0, 'Missing home start button');
   assert.equal(await page.getByTestId('home-scene').count(), 0);
   const center = card.x + card.width/2;
   for (const box of [dial, start]) {
