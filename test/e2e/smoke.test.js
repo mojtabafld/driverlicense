@@ -45,12 +45,11 @@ async function createGuest() {
   return token;
 }
 
-// The three read-only mock history cases share a guest, each with its own browser storage.
+// The mock history cases share a guest, each with its own browser storage.
 let dashboardGuest;
-async function open(pathname, ui = 'fa', scheme) {
+async function open(pathname, ui = 'fa', scheme, palette = scheme && ({en:'violet',fa:'emerald',da:'coral'})[ui]) {
   const token = scheme ? await (dashboardGuest ??= createGuest()) : await createGuest();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const palette = scheme ? ({en:'violet',fa:'emerald',da:'coral'})[ui] : undefined;
   await ctx.addInitScript(([t, u, palette]) => {
     if (palette) localStorage.setItem('tp.palette', palette);
     localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
@@ -107,6 +106,49 @@ for (const [p, ui] of [['/learn', 'en'], ['/exam', 'fa'], ['/settings', 'da']]) 
   });
 }
 
+// Match the colour actually painted at the top, including the area behind an installed web app.
+async function checkWebTop(page, scheme) {
+  const wide = page.viewportSize().width >= 900;
+  const header = page.getByTestId(wide ? 'desktop-nav' : 'main-page-header').filter({visible:true});
+  await page.waitForFunction(mode => document.documentElement.style.colorScheme === mode, scheme, {timeout:5000});
+  const colors = await header.evaluate((el, wide) => {
+    const meta = document.querySelectorAll('meta[name="theme-color"]');
+    const style = document.createElement('span').style;
+    style.backgroundColor = meta.length === 1 ? meta[0].content : '';
+    return {
+      top: getComputedStyle(wide ? el : el.parentElement).backgroundColor,
+      html: getComputedStyle(document.documentElement).backgroundColor,
+      body: getComputedStyle(document.body).backgroundColor,
+      theme: style.backgroundColor,
+    };
+  }, wide);
+  assert.notEqual(colors.top, 'rgba(0, 0, 0, 0)');
+  for (const key of ['html','body','theme']) assert.equal(colors[key], colors.top, JSON.stringify(colors));
+  return colors.top;
+}
+
+test('Status area follows the Slate palette, system changes and manual overrides on /app', async () => {
+  const {page,ctx,errors} = await open('/app/', 'en', 'dark', 'slate');
+  try {
+    await page.setViewportSize({width:440,height:956});
+    await page.getByTestId('home-readiness').waitFor({timeout:15000});
+    const dark = await checkWebTop(page,'dark');
+    await page.emulateMedia({colorScheme:'light'});
+    const light = await checkWebTop(page,'light');
+    assert.notEqual(light,dark);
+    await page.getByTestId('nav-settings').click();
+    const profile = page.getByTestId('profile-page');
+    await profile.getByText('Dark',{exact:true}).click();
+    assert.equal(await checkWebTop(page,'dark'),dark);
+    await profile.getByText('Light',{exact:true}).click();
+    assert.equal(await checkWebTop(page,'light'),light);
+    await page.getByTestId('nav-index').click();
+    await page.getByTestId('home-readiness').waitFor({timeout:8000});
+    assert.equal(await checkWebTop(page,'light'),light);
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
+
 async function checkActionIcon(page, id) {
   const icon = page.getByTestId(id);
   assert.equal(await icon.evaluate(el => getComputedStyle(el).zIndex), '1');
@@ -138,6 +180,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
     try {
       await page.getByTestId('score-9').waitFor({timeout:15000});
       await page.evaluate(() => document.fonts.ready);
+      await checkWebTop(page,scheme);
       assert.equal(await page.locator('html').getAttribute('lang'), ui);
       assert.equal(await page.getByRole('tab').count(), 4);
       const accent = await page.getByTestId('home-readiness').locator('stop').first().getAttribute('stop-color');
@@ -223,6 +266,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.waitForURL(/\/mistakes/);
       await page.goto(B + '/exam');
       await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
+      await checkWebTop(page,scheme);
       await checkLabel();
       for (const id of ['exam-art-clock','exam-art-warning']) await checkActionIcon(page,id);
       for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
@@ -297,6 +341,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.setViewportSize({width:1366,height:850});
     await page.getByTestId('desktop-nav').waitFor({timeout:8000});
     await page.getByTestId('score-9').waitFor({timeout:10000});
+    await checkWebTop(page,'light');
     await checkCenteredGauge(page);
     await checkHalfScore(page,7,'en');
     const chart = await fits(page,'home-progress'), learn = await fits(page,'home-learn');
@@ -308,6 +353,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     }
     await page.setViewportSize({width:360,height:720});
     await page.getByTestId('mobile-nav').waitFor({timeout:5000});
+    await checkWebTop(page,'light');
     await page.getByTestId('nav-index').click();
     await page.getByTestId('home-readiness').waitFor({timeout:8000});
     await checkCenteredGauge(page);
