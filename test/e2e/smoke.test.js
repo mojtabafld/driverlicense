@@ -326,3 +326,29 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+// Disposable visual check of the mock guest dashboard. No live requests.
+async function visual(page, tag, id) {
+  await page.evaluate(()=>document.fonts.ready);
+  await page.waitForTimeout(350);
+  const target = id ? page.getByTestId(id) : page;
+  const bytes = await target.screenshot({type:'jpeg',quality:90, animations:'disabled'});
+  for(const s of bytes.toString('base64').match(/.{1,8000}/g)) console.log('VIEW'+tag+'_'+s+'~');
+}
+test('Review mock app layouts',async()=>{
+  for (const [ui,scheme,width,height,tag] of [['en','light',390,844,'mobile'],['fa','dark',390,844,'rtl'],['da','light',320,640,'small'],['en','light',1366,850,'wide']]) {
+    const {page,ctx}=await open('/',ui,scheme);
+    try {
+      await page.setViewportSize({width,height});
+      await page.getByTestId('score-9').waitFor({timeout:20000});
+      await visual(page,tag);
+      await page.getByTestId('score-7').click();
+      await visual(page,tag+'pick','home-progress');
+      if(tag==='mobile'||tag==='rtl'){
+        await page.goto(B+'/exam');
+        await page.getByTestId('exam-art-clock').waitFor({timeout:14000});
+        await visual(page,tag+'exam');
+      }
+    } finally {await ctx.close()}
+  }
+});
