@@ -1,14 +1,11 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Wordmark, useStudio } from '@/ui/studio';
-import { Coast } from '@/ui/coast';
-import { rgba } from '@/ui/palette';
 import { PROVE_BANK } from '@/lib/config';
 import { COURSE } from '@/lib/course';
 import { useCourseProgress } from '@/lib/course-progress';
-import { RTL, tr } from '@/lib/i18n';
+import { tr } from '@/lib/i18n';
 import { examAttempts, faNum, lessonNumber, mistakeIds, passEstimate, shuffle } from '@/lib/logic';
 import { loadPromoSeen, savePromoSeen } from '@/lib/prefs';
 import { usePromoGate } from '@/lib/promo-gate';
@@ -18,7 +15,7 @@ import { ActivityList, openAttempt } from '@/ui/activity';
 import { Avatar } from '@/ui/avatar';
 import { BellButton } from '@/ui/bell-button';
 import { TestStats } from '@/ui/chart-view';
-import { T, tap } from '@/ui/kit';
+import { tap } from '@/ui/kit';
 import { useNewTest } from '@/ui/new-test';
 import { copy, direction, NordicAction, NordicStart } from '@/ui/nordic';
 import { PassGauge } from '@/ui/pass-gauge';
@@ -80,19 +77,10 @@ export default function Home() {
   const hero = wide ? Math.min(356,Math.max(286,room*.42)) : Math.round(gauge*.84);
   const chart = wide ? Math.max(302,Math.min(390,room*.42)) : Math.min(340,Math.max(201,room*.32));
   const start = <NordicStart height={wide?54:compact?48:56} test={test} demo={tryout?startTryout:undefined}/>;
-  const panel = <View testID="home-readiness-card" style={[c.card,{overflow:'hidden',height:hero,
-    flexDirection:'row',borderRadius:wide?28:23}]}>
-    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,flexDirection:'row',justifyContent:'flex-end'}}>
-      <View testID="home-scene" style={{width:wide?'70%':'55%'}}>
-        <Coast portrait={!wide}/>
-        <LinearGradient colors={[c.panel,rgba(c.panel,0),rgba(c.panel,0)]} locations={[0,wide?.24:.28,1]}
-          start={{x:RTL?1:0,y:0}} end={{x:RTL?0:1,y:0}} style={{flex:1}}/>
-      </View>
-    </View>
-    <View style={{width:wide?'37%':'53%',justifyContent:'center',alignItems:'center',gap:wide?16:0}}>
-      <PassGauge width={gauge} value={est?.prob}/>
-      {wide && <View style={{width:'80%',maxWidth:284}}>{start}</View>}
-    </View>
+  const panel = <View testID="home-readiness-card" style={[c.card,{height:hero,borderRadius:wide?28:23,
+    justifyContent:'center',alignItems:'center',gap:wide?16:0}]}>
+    <PassGauge width={gauge} value={est?.prob}/>
+    {wide && <View style={{width:284}}>{start}</View>}
   </View>;
   return <View style={{flex:1,paddingTop:c.top,paddingBottom:c.bottom,direction,backgroundColor:c.canvas}}>
     {!wide && <View testID="main-page-header" style={[c.frame,{height:compact?56:68,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}]}>
