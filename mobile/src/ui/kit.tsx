@@ -206,14 +206,12 @@ const PLAIN_GRADIENT = false;
 const HEAD_BOLD = { fontFamily: RTL ? 'Vazirmatn-700' : Platform.OS === 'web' ? 'GSans-700, Vazirmatn-700, sans-serif' : 'GSans-700', fontWeight: 'normal' as const };
 export type HeroLook = { pic: number; light?: number; icon: IconName; art?: React.ComponentType<{ light: boolean; height: number }> };
 
-// On the web, the colour behind the page and of the browser's / Home Screen app's status bar (theme-color): the
-// screen's cover (intro, language question, offline page) if one is up, else a picture header's green while one is in
-// view, else the page's own top colour. Set from the app's layout (page colour, cover) and from Hero (its green), each
-// keeping the others, so a theme switch on a page with a header does not take the header's green away.
+// The web status area follows the visible cover, then the focused header, then the page background.
 const webTop = { base: '', cover: null as string | null, hero: null as string | null };
 function paintWebTop() {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return;
   const top = webTop.cover ?? webTop.hero ?? webTop.base; if (!top) return;
+  document.documentElement.style.backgroundColor = top;
   document.body.style.backgroundColor = top;
   let m = document.querySelector('meta[name="theme-color"]');
   if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'theme-color'); document.head.appendChild(m); }

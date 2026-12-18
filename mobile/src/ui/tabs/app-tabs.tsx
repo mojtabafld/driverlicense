@@ -2,7 +2,7 @@ import { router, usePathname } from 'expo-router';
 import { TabList, TabSlot, Tabs, TabTrigger } from 'expo-router/ui';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/lib/i18n';
-import { T, tap, ThemeRound } from '../kit';
+import { T, tap, ThemeRound, useHeaderTop } from '../kit';
 import { copy, direction, NordicIcon } from '../nordic';
 import { TOP_NAV, Wordmark, medium, useStudio } from '../studio';
 import { BellButton } from '../bell-button';
@@ -13,6 +13,8 @@ export { TAB_BAR_H };
 
 function Bar() {
   const path = usePathname(), c = useStudio();
+  // The phone's top edge is the page itself. Wide screens have a navigation panel there.
+  useHeaderTop(c.wide ? c.panel : c.canvas);
   const labels = {
     index: copy('Home','خانه','Hjem'), exam: copy('Tests','آزمون','Prøver'),
     learn: copy('Lessons','آموزش','Lektioner'), settings: copy('Profile','حساب','Profil'),
