@@ -1,21 +1,15 @@
-import { PageScroll } from './page-scroll';
-// The sign-in page's first screen on the main site and /app (Mojtaba 2026-10-24, the «night» look he picked of four, in
-// place of the one after the Saphe app's): on a night-blue page in every theme, the app's name, its symbol (the road bent
-// into a tick) on a glowing tile in the colour theme's accent, a headline and a line, then the ways in (email first, in that accent) and a link to go
-// on as a guest. «ادامه با ایمیل» puts «ورود» and «ساخت حساب» in their place (Mojtaba 2026-10-22), each opening the
-// steps in that mode (app/login.tsx), with «گزینه‌های دیگر» to go back to the ways in.
+import { SignLayout } from './sign-layout';
+import { bold, medium, useStudio } from './studio';
+import { copy } from './nordic';
 import { useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
-import { Animated, Easing, Linking, Platform, Pressable, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { Linking, Pressable, View } from 'react-native';
 import { API_URL } from '@/lib/config';
 import { RTL, UI_LANG, setUiLang, tr } from '@/lib/i18n';
 import { LANGS, LANG_FONT, LANG_NAMES } from './lang-wheel';
 import { Sheet } from './sheet';
-import { ServiceCarousel, type ServiceItem } from './service-carousel';
+
 import { Icon, type IconName } from './icon';
-import { L, M3Button, RoundIcon, T, physicalAlign, tap, useHeaderTop } from './kit';
+import { T, physicalAlign, tap } from './kit';
 import { useColors, useIsDark, useM3 } from './theme';
 import Svg, { Path } from 'react-native-svg';
 
@@ -53,12 +47,18 @@ export function useN() {
 // A wide button with its icon at the reading side's edge and its label in the middle.
 // The app's language from the welcome screen (Mojtaba 2026-10-21), beside the theme button: a sheet of the three, each
 // in its own language; another one loads the app again in it (lib/i18n.ts setUiLang).
-function LangButton() {
+export function LangButton() {
   const c = useColors();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <RoundIcon icon="translate" label="زبان برنامه" onPress={() => setOpen(true)} size={44} />
+      <Pressable onPress={() => setOpen(true)} testID="sign-language" accessibilityRole="button" accessibilityLabel={tr('زبان برنامه')}
+        style={({pressed})=>({flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:13,minHeight:42,
+          borderRadius:22,borderWidth:1,borderColor:c.line,backgroundColor:pressed?c.surface2:c.surface})}>
+        <Icon name="translate" size={18} color={c.link}/>
+        <T raw style={{fontFamily:LANG_FONT(UI_LANG,500),fontSize:14}}>{LANG_NAMES[UI_LANG]}</T>
+        <Icon name="chevronDown" size={16} color={c.muted}/>
+      </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)}>
         <View style={{ gap: 10, paddingHorizontal: 4 }}>
           <T style={{ fontSize: 18, lineHeight: 26, fontWeight: '700' }}>زبان برنامه</T>
@@ -79,96 +79,69 @@ function LangButton() {
   );
 }
 
-// A wide button of the welcome screen; `main`: the first one, in the accent, the others glass on the night page;
-// `off`: shown but not usable yet, with «به‌زودی».
-function Wide({ label, icon, main, onPress, mark, off }: { label: string; icon?: IconName; main?: boolean; onPress?: () => void; mark?: (fg: string) => React.ReactNode; off?: boolean }) {
-  const m = useM3();
-  return <M3Button big m={m} kind={main ? 'filled' : 'outlined'} label={off ? `${tr(label)} · ${tr('به‌زودی')}` : label}
-    icon={icon} after={mark} disabled={!!off} onPress={() => onPress?.()} style={{ width: '100%' }} />;
+function Wide({label, icon, main, onPress, mark, id}:{
+  label:string; icon?:IconName; main?:boolean; onPress?:()=>void;
+  mark?:(fg:string)=>React.ReactNode; id?:string;
+}) {
+  const s = useStudio();
+  const fg = main?s.onAccent:s.ink;
+  return <Pressable accessibilityRole="button" testID={id}
+    onPress={()=>{tap();onPress?.();}}
+    style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
+      flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,
+      minHeight:s.height<740?46:54,borderWidth:1,borderRadius:16,paddingHorizontal:10,
+      borderColor:main?s.button:s.line,backgroundColor:main?(hovered?s.edge:s.button):(hovered?s.tile:s.panel),
+      opacity:pressed?.82:1,transform:[{scale:pressed?.99:1}],
+    })}>
+    {icon?<Icon name={icon} color={fg} size={21}/>:mark?.(fg)}
+    <T raw style={{fontFamily:medium,color:fg,fontSize:16,textAlign:'center',flexShrink:1}}>
+      {tr(label)}
+    </T>
+  </Pressable>;
 }
 
-// The ways in, as the Saphe app's first screen (Mojtaba 2026-10-21): Apple (hidden for now, APPLE), Google (`onGoogle`, while
-// the server has it on; else off) and email (its two choices, then `onEmail` in that mode, ui/sign-steps.tsx), then the
-// guest link and the line on the privacy policy.
-// What the app does, for the welcome page's cards.
-export const WELCOME_CARDS: ServiceItem[] = [
-  { number: '001', title: 'مثل آزمون واقعی', description: '۱۱۰۰ سؤال با تصویر، به دانمارکی با ترجمه‌ی فارسی', icon: 'exam', tone: 'blue' },
-  { number: '002', title: 'آموزش به فارسی', description: 'درس‌ها، تابلوها و قوانین، ساده و کوتاه', icon: 'learn', tone: 'green' },
-  { number: '003', title: 'هوش مصنوعی کنار شما', description: 'توضیح اشتباه‌ها و یک مربی شخصی', icon: 'sparkles', tone: 'purple' },
-];
-
 export function Welcome({ onEmail, onGuest, onGoogle, onPasskey, busy, err, mailFirst }: { onEmail: (mode: 'login' | 'register') => void; mailFirst?: boolean; onGuest: () => void; onGoogle?: () => void; onPasskey?: () => void; busy: boolean; err: string }) {
-  const c = useColors(), ins = useSafeAreaInsets(), { width, height } = useWindowDimensions(), N = useN();
-  // The email's choices in place of the ways in, with a short fade (`mailFirst`: back from their steps, they show again).
-  const [byMail, setByMail] = useState(!!mailFirst);
-  const [ways] = useState(() => new Animated.Value(1));
-  const pick = (on: boolean) => {
-    ways.setValue(0); setByMail(on);
-    Animated.timing(ways, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
-  };
-  // The browser's top (and the phone's status bar on the web) in the page's top colour.
-  useHeaderTop(N.top);
-  // The headline's size: as large as the column lets it be on one line, at most 26 (bold Vazirmatn about 0.45 of the
-  // size a letter, Inter 0.5).
-  const headline = byMail ? 'ادامه با ایمیل' : 'راه قبولی در آزمون تئوری';
-  const head = width < 360 ? 24 : 28;
+  const c = useColors(), s = useStudio();
+  const [byMail, pick] = useState(!!mailFirst);
+  const headline = byMail ? tr('ادامه با ایمیل') : copy('Learn to drive in Denmark','آموزش رانندگی در دانمارک','Lær at køre i Danmark');
+  const subtitle = byMail ? tr('وارد شوید یا یک حساب تازه بسازید') : copy(
+    'Practise with mock tests, review mistakes and track your progress.',
+    'با آزمون‌های شبیه‌سازی‌شده تمرین کن، اشتباهاتت رو مرور کن و پیشرفتت رو ببین.',
+    'Tag øveprøver, gennemgå dine fejl og følg dine fremskridt.');
   return (
-    <View style={{ flex: 1, backgroundColor: N.top }}>
-      <StatusBar style={N.dark ? 'light' : 'dark'} />
-      <PageScroll contentContainerStyle={{ flexGrow: 1, paddingTop: ins.top + (Platform.OS === 'web' ? 14 : 8), paddingBottom: ins.bottom + 16 }} showsVerticalScrollIndicator={false}>
-        <View style={{ flex: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 24 }}>
-          {/* The language only, at the top; the theme is the phone's (ui/theme.ts useSystemTheme; Mojtaba 2026-10-21). */}
-          <View style={{ alignItems: RTL ? 'flex-start' : 'flex-end' }}>
-            <LangButton />
-          </View>
-          {/* The name as a logo: «Teori» large and bold, «pro» on a pill of the accent; left to right in every language. */}
-          <View accessible accessibilityRole="header" accessibilityLabel="Teoripro"
-            style={{ alignSelf: 'center', flexDirection: 'row', direction: 'ltr', alignItems: 'center', gap: 6, marginTop: Math.min(18, height * 0.015) } as any}>
-            <L style={{ fontSize: 42, lineHeight: 52, fontWeight: '800', letterSpacing: -1.6, color: N.ink }}>Teori</L>
-            <View style={{ backgroundColor: N.accent, borderRadius: 14, paddingHorizontal: 11, paddingTop: 1, paddingBottom: 3, marginTop: 4 }}>
-              <L style={{ fontSize: 30, lineHeight: 38, fontWeight: '800', letterSpacing: -0.6, color: N.onAccent }}>pro</L>
-            </View>
-          </View>
-          {/* The three cards of what the app does, in the middle of what is left: tall gradient cards that slide sideways
-              (ui/service-carousel.tsx; Mojtaba 2026-11-13; the mascot cards, ui/vibe-cards.tsx, since 2026-10-29, and the
-              symbol on its glowing tile before). Dark on the night-blue page in every theme. */}
-          <View style={{ flex: 1, justifyContent: 'center', paddingVertical: 12 }}>
-            <ServiceCarousel items={WELCOME_CARDS} dark={N.dark} auto={4500} height={Math.min(280, Math.max(190, height - ins.top - ins.bottom - (byMail ? 440 : 520)))} />
-          </View>
-          <Animated.View style={{ gap: 12, opacity: ways, transform: [{ translateY: ways.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
-            <View style={{ alignItems: 'center', gap: 2, marginBottom: 10 }}>
-              {/* On one line on every screen: the font as large as the column lets it be. */}
-              <T numberOfLines={2} style={{ fontSize: head, lineHeight: Math.round(head * 1.45), fontWeight: '500', textAlign: 'center', color: N.ink }}>{headline}</T>
-              <T style={{ fontSize: 14.5, lineHeight: 22, color: N.muted, textAlign: 'center', display: height < 720 ? 'none' : 'flex' }}>{byMail ? 'وارد شوید یا یک حساب تازه بسازید' : 'تمرین مثل آزمون واقعی، با توضیح فارسی'}</T>
-            </View>
+    <SignLayout action={<LangButton/>}>
+      <View style={{gap:6,marginBottom:6}}>
+        <T raw accessibilityRole="header" style={{fontFamily:bold,fontSize:s.wide?31:s.width<360?21:24,
+          lineHeight:s.wide?40:33,letterSpacing:RTL?0:-.7}}>{headline}</T>
+        <T raw style={{color:c.muted,fontSize:s.wide?16:14,lineHeight:s.wide?24:21}}>{subtitle}</T>
+      </View>
+      <View style={{gap:s.height<740?9:12}}>
             {byMail ? <>
-              <Wide main label="ورود" icon="login" onPress={() => onEmail('login')} />
-              <Wide label="ساخت حساب" icon="personAdd" onPress={() => onEmail('register')} />
+              <Wide main id="sign-login" label="ورود" icon="login" onPress={() => onEmail('login')} />
+              <Wide id="sign-register" label="ساخت حساب" icon="personAdd" onPress={() => onEmail('register')} />
               <Pressable onPress={() => { tap(); pick(false); }} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6, marginTop: 2 }}>
                 {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
-                  <T style={{ color: N.ink, fontSize: 15.5, fontWeight: '500', textDecorationLine: hovered ? 'underline' : 'none' }}>گزینه‌های دیگر</T>
+                  <T style={{ color: s.ink, fontSize: 15.5, fontWeight: '500', textDecorationLine: hovered ? 'underline' : 'none' }}>گزینه‌های دیگر</T>
                 )}
               </Pressable>
             </> : <>
-              <Wide main label="ادامه با ایمیل" icon="mail" onPress={() => pick(true)} />
+              <Wide main id="sign-email" label="ادامه با ایمیل" icon="mail" onPress={() => pick(true)} />
               {APPLE ? <Wide label="ادامه با اپل" mark={fg => <AppleMark color={fg} />} /> : null}
-              <Wide label="ادامه با گوگل" mark={() => <GoogleG />} onPress={onGoogle} off={!onGoogle} />
+              {onGoogle && <Wide label="ادامه با گوگل" mark={() => <GoogleG />} onPress={onGoogle}/>}
               {/* (the web version, a browser with passkeys: signing in with one, Mojtaba 2026-11-06) */}
               {onPasskey ? <Wide label="ورود با Passkey" icon="fingerprint" onPress={onPasskey} /> : null}
             </>}
             {err && !byMail ? <T style={{ color: c.bad, fontSize: 13.5, textAlign: 'center' }}>{err}</T> : null}
-            {byMail ? null : <Pressable onPress={() => { if (!busy) { tap(); onGuest(); } }} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4, marginTop: 2 }}>
+            {byMail ? null : <Pressable testID="sign-guest" disabled={busy} onPress={() => { if (!busy) { tap(); onGuest(); } }} accessibilityRole="link" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4, marginTop: 2 }}>
               {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
-                <T style={{ color: N.soft, fontSize: 15, fontWeight: '500', textDecorationLine: hovered ? 'underline' : 'none' }}>{busy ? '…' : 'ورود به عنوان کاربر مهمان'}</T>
+                <T style={{ color: s.link, fontSize: 15, fontWeight: '500', textDecorationLine: hovered ? 'underline' : 'none' }}>{busy ? '…' : 'ورود به عنوان کاربر مهمان'}</T>
               )}
             </Pressable>}
-            <Pressable onPress={() => { tap(); Linking.openURL(`${API_URL}/privacy?lang=${UI_LANG}`).catch(() => {}); }} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 2 }}>
-              <T style={{ color: N.faint, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>با ادامه، این را می‌پذیرید:</T>
-              <T style={{ color: N.ink, fontSize: 13.5, lineHeight: 20, fontWeight: '500', textAlign: 'center' }}>سیاست حفظ حریم خصوصی</T>
+            <Pressable onPress={() => { tap(); Linking.openURL(`${API_URL}/privacy?lang=${UI_LANG}`).catch(() => {}); }} accessibilityRole="link" style={{alignSelf:'center',flexDirection:'row',justifyContent:'center',flexWrap:'wrap',columnGap:4,marginTop:4}}>
+              <T style={{ color: s.muted, fontSize: 13, lineHeight: 20, textAlign: 'center' }}>با ادامه، این را می‌پذیرید:</T>
+              <T style={{ color: s.ink, fontSize: 13.5, lineHeight: 20, fontWeight: '500', textAlign: 'center' }}>سیاست حفظ حریم خصوصی</T>
             </Pressable>
-          </Animated.View>
-        </View>
-      </PageScroll>
-    </View>
+      </View>
+    </SignLayout>
   );
 }

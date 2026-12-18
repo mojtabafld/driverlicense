@@ -12,10 +12,10 @@ import { useApp } from '@/lib/store';
 import { Avatar, AvatarSheet } from '@/ui/avatar';
 import { Confirm } from '@/ui/confirm';
 import { Icon, type IconName } from '@/ui/icon';
-import { PageIcon } from '@/ui/page-icon';
-import { Card, OkTick, Screen, Segmented, T, physical, tap } from '@/ui/kit';
-import { SOFT, useColors, useM3, useTheme } from '@/ui/theme';
-import { Head } from '@/ui/home-knowledge';
+import { TabPage, bold, medium, useStudio } from '@/ui/studio';
+import { copy } from '@/ui/nordic';
+import { Card, OkTick, ThemeRound, Segmented, T, physical, tap } from '@/ui/kit';
+import { SOFT, useColors, useTheme } from '@/ui/theme';
 import { VoiceChoice } from '@/ui/speak';
 import { Toggle } from '@/ui/toggle';
 import { useCoachMode } from '@/lib/coach-mode';
@@ -28,19 +28,19 @@ import { pctText } from '@/ui/activity';
 // The main site's settings in the home page's language (Mojtaba 2026-11-08): each group a section, its title large
 // over a rounded surface that holds its rows; /app keeps its cards.
 function Group({ title, children, gap = 4 }: { title?: string; children: React.ReactNode; gap?: number }) {
-  const c = useColors();
+  const s = useStudio();
   if (PROVE_PICS) return <Card style={{ gap: gap + 6 }}>{title ? <T style={{ fontWeight: '700', fontSize: 16, marginBottom: 4 }}>{title}</T> : null}{children}</Card>;
   return (
-    <View style={{ gap: 12, marginTop: 12 }}>
-      {title ? <Head title={tr(title)} /> : null}
-      <View style={{ borderRadius: 24, backgroundColor: c.surface, paddingHorizontal: 16, paddingVertical: 8, gap }}>{children}</View>
+    <View style={{gap:9}}>
+      {title ? <T style={{fontFamily:bold,fontSize:19,lineHeight:27}}>{title}</T> : null}
+      <View style={{ ...s.card, paddingHorizontal: 16, paddingVertical: 10, gap }}>{children}</View>
     </View>
   );
 }
 // A row's icon: on the main site a plain line icon in the primary, as the tiles'; /app keeps its tile.
 function RowIcon({ name, size = 34, color }: { name: IconName; size?: number; color?: string }) {
-  const m = useM3();
-  return PROVE_PICS ? <DashboardIcon name={name} size={size} color={color} /> : <View style={{ width: 28, alignItems: 'center' }}><Icon name={name} size={24} color={color ?? m.primary} /></View>;
+  const s = useStudio();
+  return PROVE_PICS ? <DashboardIcon name={name} size={size} color={color} /> : <View style={{ width: 38, height:38, borderRadius:13, justifyContent:'center', alignItems:'center', backgroundColor:s.tile }}><Icon name={name} size={21} color={color ?? s.link} /></View>;
 }
 
 function Row({ title, sub, right, icon }: { title: string; sub?: string; right: React.ReactNode; icon?: IconName }) {
@@ -49,7 +49,7 @@ function Row({ title, sub, right, icon }: { title: string; sub?: string; right: 
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
       {icon ? <RowIcon name={icon} /> : null}
       <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '700' }}>{title}</T>
+        <T style={{ fontFamily: medium }}>{title}</T>
         {sub ? <T style={{ color: c.muted, fontSize: 12.5, lineHeight: 20 }}>{sub}</T> : null}
       </View>
       {right}
@@ -66,7 +66,7 @@ function LinkRow({ icon, title, sub, onPress, ok }: { icon: IconName; title: str
         marginVertical: PROVE_PICS ? 3 : 0, borderRadius: SOFT ? 10 : 4, backgroundColor: PROVE_PICS ? look.row : 'transparent', opacity: pressed ? 0.7 : 1 })}>
       <RowIcon name={icon} />
       <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '700' }}>{title}</T>
+        <T style={{ fontFamily: medium }}>{title}</T>
         {/* `ok`: a round green tick before the line (premium is on). */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {ok ? <OkTick size={16} /> : null}
@@ -100,7 +100,7 @@ function LangSettings() {
 
 export default function Settings() {
   const c = useColors();
-  const look = useDashboardLook();
+  const look = useDashboardLook(), studio = useStudio();
   const { user, attempts, settings, setSettings, logout, tts, pay, premium } = useApp();
   const exams = attempts.filter(a => a.mode !== 'lesson');
   const average = exams.length ? exams.reduce((sum, a) => sum + pctOf(a), 0) / exams.length : null;
@@ -117,13 +117,15 @@ export default function Settings() {
   const premRow = <LinkRow icon="sparkles" title="نسخه‌ی ویژه" ok={premium} sub={premium && user?.premium ? fmt('فعال تا {0}', fmtDay(user.premium.until)) : premium ? 'برای حساب شما فعال است' : 'تحلیل هوش مصنوعی و خواندن سؤال‌ها با صدا'} onPress={() => router.push('/premium')} last />;
   // Switches in the app's teal.
   return (
-    <Screen dashboard={!PROVE_PICS} lead={<PageIcon name="settings" always />} title="تنظیمات">
+    <TabPage id="profile-page" title={copy('Profile & settings','حساب و تنظیمات','Profil og indstillinger')} actions={studio.wide?null:<ThemeRound/>}>
       <AvatarSheet open={avatarOpen} onClose={() => setAvatarOpen(false)} />
       {/* «خروج» alone is «Exit» in English and Danish (leaving an exam or a page); here it is signing out, so those take
           «خروج از حساب»'s «Log out» / «Log ud» while Persian keeps the one word (Mojtaba 2026-10-19). */}
       <Confirm open={askOut} icon="exit" danger title="خروج از حساب؟" text="برای ادامه‌ی تمرین دوباره باید وارد حساب خود شوید. پیشرفت شما ذخیره می‌ماند."
         cancel="ماندن" ok={UI_LANG === 'fa' ? 'خروج' : fmt('خروج از حساب')} okIcon="exit" onCancel={() => setAskOut(false)} onOk={() => { setAskOut(false); logout(); }} />
-      <Card testID="settings-profile" style={{ gap: 12, padding: 20, ...(PROVE_PICS ? {} : { backgroundColor: 'transparent', borderWidth: 0, shadowOpacity: 0, elevation: 0, paddingHorizontal: 4 }) }}>
+      <View style={{flexDirection:studio.wide?'row':'column',gap:studio.gap}}>
+      <View style={{gap:studio.gap,...(studio.wide?{flex:1}:null)}}>
+      <View testID="settings-profile" style={{...studio.card,gap:16,padding:20,backgroundColor:studio.tile}}>
       <View style={{ alignItems: 'center', gap: 12, paddingTop: 6, paddingBottom: 4 }}>
         {!guest ? <Pressable onPress={() => { tap(); router.push('/account'); }} accessibilityRole="button" accessibilityLabel="حساب کاربری"
           style={({ pressed }) => ({ position: 'absolute', top: 0, ...physical({ right: 0 }), opacity: pressed ? 0.7 : 1 })}>
@@ -160,7 +162,7 @@ export default function Settings() {
         </View>)}
       </View>
       )}
-      </Card>
+      </View>
       {!PROVE_PICS && !guest ? <Group title="مربی هوشمند" gap={8}>
         {/* «حالت مربی» (Mojtaba 2026-10-24): the AI coach, under «نسخه‌ی ویژه»; for premium accounts, on unless turned off
             here (lib/coach-mode.ts); without premium the switch is faded and the line leads to the premium page. */}
@@ -183,6 +185,8 @@ export default function Settings() {
           <View style={{ marginTop: 4, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 6 }}><PaletteRow /></View>
         ) : null}
       </Group>
+      </View>
+      <View style={{gap:studio.gap,...(studio.wide?{flex:1.28}:null)}}>
       {/* The languages in one card (Mojtaba 2026-10-21): the app's first (main site: Persian, English or Danish, each named
           in its own language; a change reloads the page in it and is kept in the account too), then the exam's and the
           translation's, all three in «تنظیمات زبان», which slides open (Mojtaba 2026-10-23); the exam's other settings under it. */}
@@ -215,6 +219,8 @@ export default function Settings() {
           <T style={{ color: c.muted, writingDirection: 'ltr' }}>{faNum(Constants.expoConfig?.version ?? '1.0.0')}</T>
         </View>
       </Group>
-    </Screen>
+      </View>
+      </View>
+    </TabPage>
   );
 }

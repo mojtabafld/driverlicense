@@ -1,3 +1,4 @@
+import { bold, medium } from './studio';
 // Home's progress chart, in the «Mini Chart»'s design since 2026-11-18 (Mojtaba sent the component,
 // src/components/ui/mini-chart.tsx, kept as it came for the web with Tailwind; drawn here with React Native so the web
 // and the phones share it). At the top a softly pulsing green dot before the title, the range at the other end (the
@@ -59,7 +60,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const gap = Math.min(n > 14 ? 4 : 8, w / Math.max(1, n) * 0.35);
   const colW = n ? (w - gap * (n - 1)) / n : 0;
   // Keep the 80% reference in the same place across ranges, even for low scores.
-  const barW = Math.min(24, colW);
+  const barW = Math.min(width>480?32:22, colW);
   const heightOf = (v: number) => barH * v;
   const referenceY = TIP + barH * (1 - PASS);
   // (a label under every bar while they fit, else every few)
@@ -80,7 +81,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   }, [pulse]);
 
   return (
-    <View style={{ flex: 1, gap: compact ? 8 : 12 }}>
+    <View style={{ flex: 1, gap: compact ? 6 : 12 }}>
       {/* the head: the dot and the title, the range; then the score, its change and whose it is */}
       <View style={{ gap: compact ? 2 : 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -88,15 +89,16 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
             accessibilityState={{ expanded }} hitSlop={6} onPress={() => { tap(); onToggle?.(); }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
             <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ok, opacity: pulse }} />
-            <T numberOfLines={1} style={{ fontSize: w < 310 ? 15 : 17, lineHeight: 25, fontWeight: '600', color: text, flexShrink: 1, ...title }}>پیشرفت</T>
-            {expanded && <Icon name="xmark" color={text} size={16}/>}
+            <T numberOfLines={1} style={{ fontSize: width < 305 ? 14 : compact?17:21, lineHeight: 26, fontFamily:bold, color: text, flexShrink: 1, ...title }}>پیشرفت</T>
+            {(width>=330 || expanded) && <Icon name={expanded?'xmark':'arrowUpRight'} color={c.muted} size={16}/>}
           </Pressable>
-          <View style={{ flexDirection: 'row', gap: w < 310 ? 9 : compact ? 12 : 16 }}>
+          <View style={{ flexDirection: 'row', gap: 1, backgroundColor:mix(c.surface,c.accent,dark?.12:.065),padding:3,borderRadius:14 }}>
             {RANGES.map(r => {
               const sel = r.id === range;
               return (
-                <Pressable testID={'trend-'+r.id} key={r.id} onPress={() => { tap(); setRange(r.id); setNow(Date.now()); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: sel }} hitSlop={{top:8,bottom:8,left:4,right:4}}>
-                  <T raw numberOfLines={1} style={{ fontSize: w < 310 ? 10.5 : 12, lineHeight: 18, fontWeight: sel ? '700' : '500', letterSpacing: RTL ? 0 : 0.5, textTransform: 'uppercase', color: sel ? text : c.muted }}>{r.label()}</T>
+                <Pressable testID={'trend-'+r.id} key={r.id} onPress={() => { tap(); setRange(r.id); setNow(Date.now()); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: sel }} hitSlop={{top:5,bottom:5,left:0,right:0}}
+                  style={{borderRadius:11,paddingVertical:4,paddingHorizontal:width<305?5:compact?7:13,backgroundColor:sel?c.surface:'transparent'}}>
+                  <T raw numberOfLines={1} style={{ fontSize: width < 305 ? 10.5 : compact?12:14, lineHeight: 18, fontFamily: sel ? bold : medium, textTransform: RTL ? 'none' : 'capitalize', color: sel ? c.link : c.muted }}>{r.label()}</T>
                 </Pressable>
               );
             })}
@@ -135,10 +137,10 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
                   onPress={() => { tap(); if (sel) onOpen(a); else setPick(i); }}
                   style={{ position: 'absolute', top: 0, height: h, left: i * (colW + gap), width: colW, alignItems: 'center' }}>
                   <View testID={`trend-bar-${i}`} style={{ position: 'absolute', top: TIP + barH - bh, height: bh, width: barW, borderRadius: barW / 2,
-                    backgroundColor: sel ? c.link : near ? tint(0.3) : picked ? tint(0.1) : i === n - 1 ? tint(0.45) : tint(0.2),  // (the newest a shade deeper until one is picked)
+                    backgroundColor: sel ? c.link : near ? tint(0.3) : picked ? tint(0.1) : i === n - 1 ? c.link : tint(0.32),  // (the newest a shade deeper until one is picked)
                     transform: [{ scaleX: sel ? 1.15 : near ? 1.05 : 1 }] }} />
                   {i % every === (n - 1) % every ? (
-                    <T raw numberOfLines={1} style={{ position: 'absolute', bottom: 0, fontSize: 10, lineHeight: 14, fontWeight: '500', color: sel ? text : c.muted, opacity: sel ? 1 : 0.6, width: 30, textAlign: 'center' }}>{faNum(dayOf(a.at))}</T>
+                    <T raw numberOfLines={1} style={{ position: 'absolute', bottom: 0, fontSize: compact?10:12, lineHeight: 14, fontWeight: '500', color: sel ? text : c.muted, opacity: sel ? 1 : 0.86, width: 30, textAlign: 'center' }}>{faNum(dayOf(a.at))}</T>
                   ) : null}
                 </Pressable>
               );
@@ -146,7 +148,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
             <View pointerEvents="none" testID="trend-80" style={{ position: 'absolute', top: referenceY - 8,
               left: -gutter, width, height: 16, flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
               <T raw numberOfLines={1} style={{width: gutter, fontSize: 11, lineHeight: 16, fontWeight: '700',
-                color: c.link, textAlign: 'left' }}>{pctStr(PASS)}</T>
+                color: c.link, textAlign: 'center', paddingRight: 4 }}>{pctStr(PASS)}</T>
               <Svg width={w} height={16}>
                 <Line x1={1} x2={w} y1={8} y2={8} stroke={text} strokeOpacity={0.78}
                   strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
@@ -167,7 +169,8 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
         ) : null}
         {!n ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <T style={{ fontSize: 13, color: c.muted }}>{attempts.length ? 'در این بازه آزمونی نیست' : 'هنوز آزمونی نداده‌اید'}</T>
+            <View style={{marginBottom:6}}><Icon name="trend" size={compact?24:36} color={c.link}/></View>
+          <T style={{ fontSize: 14, color: c.muted }}>{attempts.length ? 'در این بازه آزمونی نیست' : 'هنوز آزمونی نداده‌اید'}</T>
           </View>
         ) : null}
       </View>

@@ -1,3 +1,5 @@
+import { SignLayout } from './sign-layout';
+import { bold, medium, useStudio } from './studio';
 import { PageScroll } from './page-scroll';
 // The one-question screens of signing in and up (ui/sign-steps.tsx), the questions' language (ui/lang-pick.tsx) and the
 // app's language (ui/lang-wheel.tsx), after the Saphe app's (Mojtaba 2026-10-20), on the page's own colour (black in
@@ -15,6 +17,7 @@ import { L, M3Button, RoundIcon, T, physicalAlign, tap } from './kit';
 import { DA_FONT, useColors, useM3 } from './theme';
 
 type FrameProps = {
+  signIn?: boolean;
   onBack?: () => void; corner?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; children?: React.ReactNode;
   button: { label: React.ReactNode; ready: boolean; busy?: boolean; onPress: () => void }; fade?: Animated.Value;
 };
@@ -33,10 +36,29 @@ function useWebKeyboard() {
   return kb;
 }
 
-export function StepFrame({ onBack, corner, title, sub, children, button, fade }: FrameProps) {
+export function StepFrame({ signIn, onBack, corner, title, sub, children, button, fade }: FrameProps) {
   const c = useColors(), m = useM3(), ins = useSafeAreaInsets(), kb = useWebKeyboard();
   const ready = button.ready && !button.busy;
   const rise = fade ? { opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] } : null;
+  const studio = useStudio();
+  if (signIn) return (
+    <SignLayout step keyboard={kb}>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+        {onBack ? <View style={{backgroundColor:studio.tile,borderRadius:24}}>
+          <RoundIcon icon="arrowRight" label="بازگشت" onPress={onBack} size={44}/>
+        </View> : null}
+        {corner}
+      </View>
+      <Animated.View testID="sign-step" style={[{gap:10},rise]}>
+        <T accessibilityRole="header" style={{fontFamily:bold,fontSize:studio.wide?30:25,lineHeight:39}}>{title}</T>
+        <T style={{fontSize:15,lineHeight:24,color:c.muted}}>{sub}</T>
+        <View style={{marginVertical:10,gap:12}}>{children}</View>
+      </Animated.View>
+      <M3Button big m={{...m,primary:studio.onAccent}} kind="filled" icon="arrowLeft"
+        label={typeof button.label === 'string'?button.label:''} busy={button.busy} disabled={!ready} onPress={button.onPress}
+        labelStyle={{fontFamily:medium}} contentStyle={{backgroundColor:studio.button,borderWidth:0,borderRadius:16}}/>
+    </SignLayout>
+  );
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <PageScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}

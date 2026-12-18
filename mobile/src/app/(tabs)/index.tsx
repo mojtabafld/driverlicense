@@ -1,12 +1,14 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Wordmark, useStudio } from '@/ui/studio';
+import { Coast } from '@/ui/coast';
+import { rgba } from '@/ui/palette';
 import { PROVE_BANK } from '@/lib/config';
 import { COURSE } from '@/lib/course';
 import { useCourseProgress } from '@/lib/course-progress';
-import { tr } from '@/lib/i18n';
+import { RTL, tr } from '@/lib/i18n';
 import { examAttempts, faNum, lessonNumber, mistakeIds, passEstimate, shuffle } from '@/lib/logic';
 import { loadPromoSeen, savePromoSeen } from '@/lib/prefs';
 import { usePromoGate } from '@/lib/promo-gate';
@@ -18,14 +20,14 @@ import { BellButton } from '@/ui/bell-button';
 import { TestStats } from '@/ui/chart-view';
 import { T, tap } from '@/ui/kit';
 import { useNewTest } from '@/ui/new-test';
-import { copy, direction, NordicAction, NordicStart, useNordic } from '@/ui/nordic';
+import { copy, direction, NordicAction, NordicStart } from '@/ui/nordic';
 import { PassGauge } from '@/ui/pass-gauge';
 import { PasskeyOffer } from '@/ui/passkey-offer';
-import { TAB_BAR_H } from '@/ui/tabs/tab-look';
+
 import { TrendChart } from '@/ui/trend-chart';
 
 export default function Home() {
-  const c = useNordic(), ins = useSafeAreaInsets(), {width,height} = useWindowDimensions();
+  const c = useStudio();
   const {user,attempts,bank,premium,Q,newBank,ready:loaded,settings} = useApp();
   const exams = examAttempts(attempts), est = passEstimate(attempts);
   const test = useNewTest();
@@ -73,46 +75,59 @@ export default function Home() {
     }
   };
 
-  const available = height-ins.top-ins.bottom-TAB_BAR_H;
-  const compact = available<655;
-  const gap = Math.max(9,Math.min(14,Math.round(available*0.014)));
-  const gauge = Math.min(width-56,364,Math.max(214,available*0.44));
-  const chart = Math.max(196, Math.min(284,Math.round(available*0.30)));
-  const button = Math.max(48,Math.min(66,Math.round(available*0.083)));
-  return <LinearGradient colors={c.background}
-    style={{flex:1,paddingTop:ins.top,paddingBottom:TAB_BAR_H+ins.bottom,direction}}>
-    <View testID="main-page-header" style={{width:'100%',maxWidth:570,alignSelf:'center',height:compact?56:72,
-      paddingHorizontal:20,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-      <Pressable onPress={()=>router.navigate('/settings')} accessibilityRole="button" accessibilityLabel={tr('حساب کاربری و تنظیمات')}>
-        <Avatar size={44} premium={premium} bare/>
-      </Pressable>
-      <View style={{flexDirection:'row',direction:'ltr'}} accessible accessibilityLabel="TeoriPro">
-        {['Teori','Pro'].map((part,i)=><T key={part} raw style={{fontWeight:'800',fontSize:29,lineHeight:39,
-          letterSpacing:-1,writingDirection:'ltr',color:i?c.link:c.ink}}>{part}</T>)}
+  const {wide,compact,room,gap,inner} = c;
+  const gauge = wide ? 274 : Math.min(231,inner*.48,Math.max(143,room*.24));
+  const hero = wide ? Math.min(356,Math.max(286,room*.42)) : Math.round(gauge*.84);
+  const chart = wide ? Math.max(302,Math.min(390,room*.42)) : Math.min(340,Math.max(201,room*.32));
+  const start = <NordicStart height={wide?54:compact?48:56} test={test} demo={tryout?startTryout:undefined}/>;
+  const panel = <View testID="home-readiness-card" style={[c.card,{overflow:'hidden',height:hero,
+    flexDirection:'row',borderRadius:wide?28:23}]}>
+    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,flexDirection:'row',justifyContent:'flex-end'}}>
+      <View testID="home-scene" style={{width:wide?'70%':'55%'}}>
+        <Coast portrait={!wide}/>
+        <LinearGradient colors={[c.panel,rgba(c.panel,0),rgba(c.panel,0)]} locations={[0,wide?.24:.28,1]}
+          start={{x:RTL?1:0,y:0}} end={{x:RTL?0:1,y:0}} style={{flex:1}}/>
       </View>
-      <BellButton ink={c.ink} dot={c.link}/>
     </View>
-    <ScrollView testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{flexGrow:1,paddingHorizontal:18,paddingVertical:gap,gap,width:'100%',maxWidth:570,alignSelf:'center',justifyContent:'space-evenly'}}>
-      {!detail && <>
-        <PassGauge width={gauge} value={est?.prob}/>
-        <NordicStart height={button} test={test} demo={tryout?startTryout:undefined}/>
-      </>}
-      {/* Keep the same chart mounted so the range and selected exam survive expansion. */}
-      <View testID="home-progress" style={{height:detail?320:chart,padding:width<360?10:14,borderRadius:20,backgroundColor:c.panel}}>
-        <TrendChart attempts={exams} minH={detail?120:84} compact={compact || !detail} onOpen={openAttempt} ink={c.ink}
-          expanded={detail} onToggle={()=>setDetail(v=>!v)}/>
+    <View style={{width:wide?'37%':'53%',justifyContent:'center',alignItems:'center',gap:wide?16:0}}>
+      <PassGauge width={gauge} value={est?.prob}/>
+      {wide && <View style={{width:'80%',maxWidth:284}}>{start}</View>}
+    </View>
+  </View>;
+  return <View style={{flex:1,paddingTop:c.top,paddingBottom:c.bottom,direction,backgroundColor:c.canvas}}>
+    {!wide && <View testID="main-page-header" style={[c.frame,{height:compact?56:68,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}]}>
+      <Wordmark small/>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+        <BellButton ink={c.ink} dot={c.link}/>
+        <Pressable onPress={()=>router.navigate('/settings')} accessibilityRole="button" accessibilityLabel={tr('حساب کاربری و تنظیمات')}
+          style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
+          <Avatar size={38} premium={premium} bare/>
+        </Pressable>
       </View>
-      {detail ? <>
-        <TestStats attempts={exams}/>
-        <ActivityList attempts={exams} limit={3} title="آخرین آزمون‌ها" allHref="/history"/>
-      </> : <>
-        <View style={{flexDirection:'row',gap:13,minHeight:compact?120:Math.min(165,available*0.195)}}>
-          <NordicAction compact={compact} name="learn" count={finished} label={copy('Continue\nlesson','ادامهٔ درس','Fortsæt\nlektion')} onPress={resume}/>
-          <NordicAction compact={compact} name="warning" label={copy('Review\nmistakes','مرور اشتباهات','Gennemgå\nfejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
+    </View>}
+    <ScrollView testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={[c.frame,{flexGrow:1,paddingTop:wide?28:4,paddingBottom:wide?28:gap,gap,
+        justifyContent:detail||wide?'flex-start':'space-evenly'}]}>
+      {!detail && panel}
+      {!detail && !wide && start}
+      <View style={{flexDirection:wide&&!detail?'row':'column',gap}}>
+        <View testID="home-progress" style={[c.card,{height:detail?(wide?400:320):chart,padding:wide?24:inner<330?11:15,
+          ...(wide&&!detail?{flex:1.75}:null)}]}>
+          <TrendChart attempts={exams} minH={detail?120:84} compact={!wide && (compact || !detail)} onOpen={openAttempt} ink={c.ink}
+            expanded={detail} onToggle={()=>setDetail(v=>!v)}/>
         </View>
-      </>}
+        {detail ? <>
+          <TestStats attempts={exams}/>
+          <ActivityList attempts={exams} limit={3} title="آخرین آزمون‌ها" allHref="/history"/>
+        </> : (
+          <View style={{flexDirection:wide?'column':'row',gap:wide?gap:12,
+            ...(wide?{flex:1}:{minHeight:compact?116:Math.min(155,room*.188)})}}>
+            <NordicAction compact={compact} name="learn" count={finished} label={copy('Continue lesson','ادامهٔ درس','Fortsæt lektion')} onPress={resume}/>
+            <NordicAction compact={compact} name="warning" label={copy('Review mistakes','مرور اشتباهات','Gennemgå fejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
+          </View>
+        )}
+      </View>
     </ScrollView>
     <PasskeyOffer wait={!settings.langChosen || (newAccount && gate !== 'done')}/>
-  </LinearGradient>;
+  </View>;
 }

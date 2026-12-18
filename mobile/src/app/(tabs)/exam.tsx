@@ -1,4 +1,6 @@
-import { NordicStart } from '@/ui/nordic';
+import { TabPage, bold, useStudio } from '@/ui/studio';
+import { RoundIcon } from '@/ui/kit';
+import { copy, NordicStart } from '@/ui/nordic';
 // Exams: a random exam like the real one, an exam of your mistakes, and the latest exams and lessons (the card stays,
 // with a note, before the first one). On the main site the random exam is the app's own questions (ui/new-test.tsx,
 // Mojtaba 2026-10-19: it took the old card's place and name); the /app copy keeps the old bank's random exam.
@@ -19,11 +21,9 @@ import { CoachButton } from '@/ui/coach-button';
 import { SizeSegment } from '@/ui/size-segment';
 import { SizeSlider } from '@/ui/size-slider';
 import { Icon, type IconName } from '@/ui/icon';
-import { PageIcon } from '@/ui/page-icon';
 import { MoreButton } from '@/ui/more-button';
-import { ArcButton, Button, Card, FitLine, Screen, T, tap } from '@/ui/kit';
+import { ArcButton, Button, Card, FitLine, T, tap } from '@/ui/kit';
 import { ARC, SOFT, useColors } from '@/ui/theme';
-import { ExamWheelArt } from '@/ui/header-art';
 import { NewTestCard, useNewTest } from '@/ui/new-test';
 import { Confetti } from '@/ui/confetti';
 
@@ -164,13 +164,28 @@ export default function Exam() {
   const { height } = useWindowDimensions();
   // (3, the smallest phones: the card's densest form, so it still ends above the tab bar; Mojtaba 2026-11-05)
   const level = height < 760 ? 3 : height < 820 ? 2 : height < 900 ? 1 : 0;
+  const studio = useStudio();
   return (
     <View style={{ flex: 1 }}>
-    {/* (main site: the card fills the page down to just above the tab bar, at the same gap as home's; its daily chart
-        takes the room left, so its rows keep even gaps on every screen; Mojtaba 2026-11-05) */}
-    <Screen gap={level >= 3 ? 8 : level >= 2 ? 10 : 14} fill={own} barGap={own ? (level >= 3 ? 8 : level >= 2 ? 10 : 14) : undefined} lead={<PageIcon name="exam" />} title="آزمون" subtitle="مثل آزمون واقعی، خودت را بسنج" hero={{ pic: 2, icon: 'exam', art: ARC ? ExamWheelArt : undefined }}
-      heroAction={{ icon: 'calendar', label: 'تقویم', onPress: () => router.push('/calendar') }} heroExtra={<CoachButton from="exam" />}>
-      {own ? <><NordicStart test={test} height={level>=2?48:54}/><NewTestCard test={test} level={level} /></> : (
+    <TabPage id="tests-page" fill={own} title={copy('Practice tests','آزمون‌های تمرینی','Øveprøver')}
+      actions={<><CoachButton from="exam"/><RoundIcon icon="calendar" label="تقویم" onPress={()=>router.push('/calendar')}/></>}>
+      {own ? <>
+        {studio.wide ? (
+          <View testID="test-banner" style={[studio.card,{padding:24,flexDirection:'row',alignItems:'center',gap:24,backgroundColor:studio.tile}]}>
+            <View style={{backgroundColor:studio.panel,padding:16,borderRadius:20}}>
+              <Icon name="exam" size={42} color={studio.link}/>
+            </View>
+            <View style={{flex:1,gap:5}}>
+              <T style={{fontFamily:bold,fontSize:23,lineHeight:31}}>آزمون تصادفی</T>
+              <T raw style={{color:studio.muted}}>{copy('Choose 5 to 25 questions. Allow one minute per question.',
+                'بین ۵ تا ۲۵ سؤال انتخاب کن. برای هر سؤال یک دقیقه وقت داری.',
+                'Vælg 5 til 25 spørgsmål. Du har ét minut pr. spørgsmål.')}</T>
+            </View>
+            <View style={{width:230}}><NordicStart test={test} height={54}/></View>
+          </View>
+        ) : <NordicStart test={test} height={level>=2?48:54}/>}
+        <NewTestCard test={test} level={studio.wide?0:level}/>
+      </> : (
       <Card style={{ gap: 14 }}>
         {/* The title with its icon, in a tile like the mistakes card's */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -204,7 +219,7 @@ export default function Exam() {
       {own ? null : <ShortcutsCard level={level} />}
       {/* Main site: no mistakes card (Mojtaba 2026-10-19); the random test's card has the mistakes bar and its test. */}
       {own ? null : <MistakesCard />}
-    </Screen>
+    </TabPage>
     {party ? <Confetti onDone={() => setParty(false)} /> : null}
     </View>
   );

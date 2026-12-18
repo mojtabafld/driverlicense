@@ -113,7 +113,7 @@ export function SignSteps({ start, onBack, known }: { start: 'login' | 'register
     : step === 'lang' ? <ExamLangChoice value={exam} onChange={setExam} />
     : <CodeBoxes value={code} onChange={v => { setCode(v); if (err) setErr(''); }} onDone={enter} bad={!!err} />;
   return (
-    <StepFrame onBack={back} fade={fade} title={s.title} sub={s.sub} button={{ label, ready: s.ok, busy, onPress: s.next }}
+    <StepFrame signIn onBack={back} fade={fade} title={s.title} sub={s.sub} button={{ label, ready: s.ok, busy, onPress: s.next }}
       corner={at >= 0 ? <StepCount n={at + 1} of={order.length} what="ساخت حساب کاربری" /> : null}>
       {/* New fields for each step, so the first takes the cursor (autoFocus) and password managers see each one. */}
       <View key={step} style={{ gap: 18 }}>{field}</View>
