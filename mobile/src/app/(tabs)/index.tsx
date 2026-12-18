@@ -77,8 +77,8 @@ export default function Home() {
   const hero = wide ? Math.min(356,Math.max(286,room*.42)) : Math.round(gauge*.84);
   const chart = wide ? Math.max(302,Math.min(390,room*.42)) : Math.min(340,Math.max(201,room*.32));
   const start = <NordicStart height={wide?54:compact?48:56} test={test} demo={tryout?startTryout:undefined}/>;
-  const panel = <View testID="home-readiness-card" style={[c.card,{height:hero,borderRadius:wide?28:23,
-    justifyContent:'center',alignItems:'center',gap:wide?16:0}]}>
+  const panel = <View testID="home-readiness-card" style={{height:hero,
+    justifyContent:'center',alignItems:'center',gap:wide?16:0}}>
     <PassGauge width={gauge} value={est?.prob}/>
     {wide && <View style={{width:284}}>{start}</View>}
   </View>;

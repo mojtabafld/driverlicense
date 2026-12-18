@@ -221,6 +221,13 @@ async function fits(page, id) {
 
 async function checkCenteredGauge(page) {
   const card = await fits(page,'home-readiness-card');
+  const surface = await page.getByTestId('home-readiness-card').evaluate(el => {
+    const {backgroundColor, backgroundImage, borderWidth, boxShadow} = getComputedStyle(el);
+    return {backgroundColor, backgroundImage, borderWidth, boxShadow};
+  });
+  assert.deepEqual(surface, {
+    backgroundColor:'rgba(0, 0, 0, 0)', backgroundImage:'none', borderWidth:'0px', boxShadow:'none'
+  });
   const dial = await fits(page,'home-readiness');
   // The Tests tab can remain mounted with its own start button.
   const start = await page.getByTestId('start-test').filter({visible:true}).boundingBox();
