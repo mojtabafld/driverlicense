@@ -1,0 +1,37 @@
+name: Check responsive layout
+on:
+  push:
+    branches: [codex/check-coast-5f790d8]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 5f790d8e323de230b1bd9bc4e286e8575dc81b53
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript
+        run: npx tsc --noEmit -p .
+      - name: Build the web app (/ and /app)
+        run: npm run build:web && npm run build:web-app
+      - name: Server packages and the browser
+        working-directory: .
+        run: |
+          npm ci --no-audit --no-fund
+          npm i --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: API tests including both freshly built pages
+        working-directory: .
+        run: npm test
+      - name: The main pages in a browser
+        working-directory: .
+        run: npm run test:e2e
