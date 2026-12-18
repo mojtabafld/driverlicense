@@ -81,7 +81,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   }, [pulse]);
 
   return (
-    <View style={{ flex: 1, gap: compact ? 8 : 12 }}>
+    <View style={{ flex: 1, gap: compact ? 6 : 12 }}>
       {/* the head: the dot and the title, the range; then the score, its change and whose it is */}
       <View style={{ gap: compact ? 2 : 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -98,7 +98,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
               return (
                 <Pressable testID={'trend-'+r.id} key={r.id} onPress={() => { tap(); setRange(r.id); setNow(Date.now()); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: sel }} hitSlop={{top:5,bottom:5,left:0,right:0}}
                   style={{borderRadius:11,paddingVertical:4,paddingHorizontal:width<305?5:compact?7:13,backgroundColor:sel?c.surface:'transparent'}}>
-                  <T raw numberOfLines={1} style={{ fontSize: width < 305 ? 10.5 : compact?12:14, lineHeight: 18, fontFamily: sel ? bold : medium, color: sel ? c.link : c.muted }}>{r.label()}</T>
+                  <T raw numberOfLines={1} style={{ fontSize: width < 305 ? 10.5 : compact?12:14, lineHeight: 18, fontFamily: sel ? bold : medium, textTransform: RTL ? 'none' : 'capitalize', color: sel ? c.link : c.muted }}>{r.label()}</T>
                 </Pressable>
               );
             })}
@@ -148,7 +148,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
             <View pointerEvents="none" testID="trend-80" style={{ position: 'absolute', top: referenceY - 8,
               left: -gutter, width, height: 16, flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
               <T raw numberOfLines={1} style={{width: gutter, fontSize: 11, lineHeight: 16, fontWeight: '700',
-                color: c.link, textAlign: 'left' }}>{pctStr(PASS)}</T>
+                color: c.link, textAlign: 'center', paddingRight: 4 }}>{pctStr(PASS)}</T>
               <Svg width={w} height={16}>
                 <Line x1={1} x2={w} y1={8} y2={8} stroke={text} strokeOpacity={0.78}
                   strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />

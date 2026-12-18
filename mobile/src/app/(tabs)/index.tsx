@@ -82,11 +82,12 @@ export default function Home() {
   const start = <NordicStart height={wide?54:compact?48:56} test={test} demo={tryout?startTryout:undefined}/>;
   const panel = <View testID="home-readiness-card" style={[c.card,{overflow:'hidden',height:hero,
     flexDirection:'row',borderRadius:wide?28:23}]}>
-    <View style={{position:'absolute',top:0,bottom:0,end:0,width:wide?'70%':'55%'}}>
-      <Coast/>
-      <LinearGradient pointerEvents="none" colors={[c.panel,rgba(c.panel,0)]}
-        start={{x:RTL?1:0,y:0}} end={{x:RTL?0:1,y:0}}
-        style={{position:'absolute',start:0,top:0,bottom:0,width:wide?'23%':'29%'}}/>
+    <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,flexDirection:'row',justifyContent:'flex-end'}}>
+      <View testID="home-scene" style={{width:wide?'70%':'55%'}}>
+        <Coast portrait={!wide}/>
+        <LinearGradient colors={[c.panel,rgba(c.panel,0),rgba(c.panel,0)]} locations={[0,wide?.24:.28,1]}
+          start={{x:RTL?1:0,y:0}} end={{x:RTL?0:1,y:0}} style={{flex:1}}/>
+      </View>
     </View>
     <View style={{width:wide?'37%':'53%',justifyContent:'center',alignItems:'center',gap:wide?16:0}}>
       <PassGauge width={gauge} value={est?.prob}/>

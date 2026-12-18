@@ -33,8 +33,8 @@ export function SignLayout({children, action, step, keyboard=0}:{
             {s.wide || !step ? <View testID="sign-illustration" style={{overflow:'hidden',backgroundColor:sky,
               ...(s.wide?{flex:1.13,minHeight:520}:{height:Math.min(242,Math.max(121,(s.height-s.ins.top-s.ins.bottom)*.26))})}}>
               {s.wide ? <>
-                <View style={{position:'absolute',bottom:0,left:0,right:0,height:'67%'}}>
-                  <Coast/>
+                <View style={{position:'absolute',bottom:0,left:0,right:0,height:'65%',maxHeight:Math.max(345,Math.min(s.width*.43,490))}}>
+                  <Coast portrait/>
                   <LinearGradient colors={[sky,rgba(sky,0)]} style={{height:'24%'}}/>
                 </View>
                 <View style={{padding:s.width>1060?42:30,gap:12}}>
@@ -49,7 +49,7 @@ export function SignLayout({children, action, step, keyboard=0}:{
                     {copy('From your first lesson\nto your theory test.','از اولین درس\nتا آزمون تئوری','Fra første lektion\ntil teoriprøven.')}
                   </T>
                 </View>
-              </> : <Coast/>}
+              </> : <Coast portrait/>}
             </View> : null}
             <View testID="sign-form" style={{justifyContent:'center',paddingHorizontal:s.wide?(s.width>1080?56:33):s.width<360?15:22,
               paddingVertical:s.wide?40:small?18:26,gap:s.wide?18:12,...(s.wide?{flex:1}:null)}}>

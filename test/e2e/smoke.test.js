@@ -89,6 +89,7 @@ test('home opens and the Nordic start button starts a test', async () => {
   const { page, ctx, errors } = await open('/');
   await page.getByTestId('start-test').waitFor({ timeout: 20000 });
   await page.waitForTimeout(3000);   // (the page settles: its cards rise in)
+  await proof(page,'empty');
   await page.getByTestId('start-test').click();
   await page.getByTestId('start-10').click();
   await page.waitForURL(/\/run/, { timeout: 15000 });
@@ -122,7 +123,14 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       const expected = ui === 'fa' ? '۲' : ui === 'da' ? '0' : '2';
       await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
-      if(ui!=='da')await proof(page,'home'+ui);
+      await proof(page,'login'+ui);
+      const scene = await fits(page,'home-scene'), dial = await fits(page,'home-readiness');
+      // Keep the illustration beside the gauge in both writing directions.
+      assert.ok(ui === 'fa' ? scene.x < dial.x : scene.x > dial.x);
+      for (const id of ['home-art-learn','home-art-warning']) {
+        assert.equal(await page.getByTestId(id).evaluate(el=>getComputedStyle(el).zIndex),'1');
+      }
+      await proof(page,'home'+ui);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
@@ -211,7 +219,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
 
 async function proof(page, name) {
   await page.waitForTimeout(650);
-  const bytes = await page.screenshot({type:'jpeg',quality:68});
+  const bytes = await page.screenshot({type:'jpeg',quality:82});
   const data = bytes.toString('base64');
   for(let i=0;i<data.length;i+=2800) console.log('VIEW'+name+'_'+data.slice(i,i+2800)+'~');
 }
@@ -236,7 +244,6 @@ for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812
       await page.goto(B+'/login');
       await page.getByTestId('sign-email').waitFor({timeout:15000});
       await page.evaluate(()=>document.fonts.ready);
-      if(ui!=='da')await proof(page,'login'+ui);
       const scene = await fits(page,'sign-illustration'), form = await fits(page,'sign-form');
       assert.ok(width >= 900 ? scene.x + scene.width <= form.x+1 : scene.y+scene.height <= form.y+1);
       await fits(page,'sign-guest');

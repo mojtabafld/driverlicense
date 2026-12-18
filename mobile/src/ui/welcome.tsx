@@ -79,23 +79,23 @@ export function LangButton() {
   );
 }
 
-function Wide({label, icon, main, onPress, mark, off, id}:{
+function Wide({label, icon, main, onPress, mark, id}:{
   label:string; icon?:IconName; main?:boolean; onPress?:()=>void;
-  mark?:(fg:string)=>React.ReactNode; off?:boolean; id?:string;
+  mark?:(fg:string)=>React.ReactNode; id?:string;
 }) {
   const s = useStudio();
   const fg = main?s.onAccent:s.ink;
-  return <Pressable accessibilityRole="button" testID={id} disabled={off} accessibilityState={{disabled:!!off}}
+  return <Pressable accessibilityRole="button" testID={id}
     onPress={()=>{tap();onPress?.();}}
     style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
       flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,
       minHeight:s.height<740?46:54,borderWidth:1,borderRadius:16,paddingHorizontal:10,
       borderColor:main?s.button:s.line,backgroundColor:main?(hovered?s.edge:s.button):(hovered?s.tile:s.panel),
-      opacity:off?.55:pressed?.82:1,transform:[{scale:pressed?.99:1}],
+      opacity:pressed?.82:1,transform:[{scale:pressed?.99:1}],
     })}>
     {icon?<Icon name={icon} color={fg} size={21}/>:mark?.(fg)}
     <T raw style={{fontFamily:medium,color:fg,fontSize:16,textAlign:'center',flexShrink:1}}>
-      {off ? tr(label)+' · '+tr('به‌زودی') : tr(label)}
+      {tr(label)}
     </T>
   </Pressable>;
 }
@@ -127,7 +127,7 @@ export function Welcome({ onEmail, onGuest, onGoogle, onPasskey, busy, err, mail
             </> : <>
               <Wide main id="sign-email" label="ادامه با ایمیل" icon="mail" onPress={() => pick(true)} />
               {APPLE ? <Wide label="ادامه با اپل" mark={fg => <AppleMark color={fg} />} /> : null}
-              <Wide label="ادامه با گوگل" mark={() => <GoogleG />} onPress={onGoogle} off={!onGoogle} />
+              {onGoogle && <Wide label="ادامه با گوگل" mark={() => <GoogleG />} onPress={onGoogle}/>}
               {/* (the web version, a browser with passkeys: signing in with one, Mojtaba 2026-11-06) */}
               {onPasskey ? <Wide label="ورود با Passkey" icon="fingerprint" onPress={onPasskey} /> : null}
             </>}

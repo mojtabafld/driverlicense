@@ -20,8 +20,8 @@ export const direction = RTL ? 'rtl' : 'ltr';
 export function useNordic() {
   const dark = useIsDark(), theme = useColors();
   const { accent, text: ink, surface } = theme;
-  const panel = mix(surface, accent, dark ? 0.045 : 0.02);
-  const disk = mix(surface, accent, 0.16);
+  const panel = dark ? mix(surface, accent, 0.045) : mix('#ffffff',accent,0.008);
+  const disk = mix(panel, accent, 0.16);
   // Retain the hue on tinted badges, darkening or lightening only as needed.
   let link = theme.link;
   const bgLum = luminance(disk);
@@ -40,8 +40,8 @@ export function useNordic() {
   return {
     dark, ink, accent, link, button, onAccent, edge, panel, disk,
     background: [mix(theme.bg, accent, 0.025), mix(theme.bg, accent, 0.075)] as const,
-    line: mix(theme.line, accent, 0.12), tile: mix(surface, accent, 0.09),
-    track: mix(surface, accent, dark ? 0.23 : 0.17),
+    line: mix(theme.line, accent, 0.12), tile: mix(panel, accent, dark ? .09 : .095),
+    track: mix(panel, accent, dark ? 0.23 : 0.17),
     scrim: rgba(mix('#000000', accent, 0.14), 0.55),
   };
 }
@@ -49,6 +49,7 @@ export function useNordic() {
 export function NordicStart({ test, height, demo }: { test: NewTest; height: number; demo?: () => void }) {
   const [open, setOpen] = useState(false);
   const c = useNordic(), ins = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= 900;
   const close = () => setOpen(false);
   const title = copy('Start test', 'شروع آزمون', 'Start prøve');
   const disabled = !test.ready;
@@ -65,16 +66,16 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
       </LinearGradient>
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      <View style={{flex:1,justifyContent:'flex-end',backgroundColor:c.scrim,paddingTop:ins.top+10}}>
+      <View style={{flex:1,justifyContent:wide?'center':'flex-end',backgroundColor:c.scrim,paddingTop:ins.top+10}}>
         <Pressable accessibilityLabel={tr('بستن')} onPress={close} style={{position:'absolute',top:0,bottom:0,left:0,right:0}} />
-        <ScrollView style={{flexGrow:0, width:'100%',maxWidth:540,alignSelf:'center',backgroundColor:c.panel,borderTopLeftRadius:26,borderTopRightRadius:26}}
+        <ScrollView style={{flexGrow:0, width:'100%',maxWidth:490,alignSelf:'center',backgroundColor:c.panel,borderRadius:wide?26:0,borderTopLeftRadius:26,borderTopRightRadius:26}}
           contentContainerStyle={{padding:20,paddingBottom:ins.bottom+20,gap:9,direction}}>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
             <T style={{fontWeight:'700',fontSize:18,color:c.ink}}>{tr('تعداد سؤال‌ها')}</T>
             <Pressable accessibilityRole="button" accessibilityLabel={tr('بستن')} hitSlop={8} onPress={close}><Icon name="xmark" color={c.ink} size={26}/></Pressable>
           </View>
           {[...SIZES].reverse().map(n => <Pressable key={n} accessibilityRole="button" testID={`start-${n}`} onPress={()=>choose(n)}
-            style={({pressed})=>({borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:13,backgroundColor:pressed?c.disk:c.tile})}>
+            style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:14,backgroundColor:pressed||hovered?c.disk:c.tile})}>
             <T raw style={{fontWeight:'700',color:c.ink}}>{copy(n+' questions', faNum(n)+' سؤال', n+' spørgsmål')}</T>
             <Icon name={test.randomLeft?'chevronLeft':'lock'} size={21} color={c.link}/>
           </Pressable>)}
@@ -118,7 +119,7 @@ export function NordicAction({prefix="home",name,label,count,onPress,compact}:{p
       <View style={{position:'absolute',end:wide?18:11,top:wide?18:11,opacity:.65}}>
         <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
       </View>
-      <StudyArt name={name} size={wide?82:short?48:61}/>
+      <View testID={prefix+'-art-'+name} style={{zIndex:1}}><StudyArt name={name} size={wide?82:short?48:61}/></View>
       <View style={{alignItems:wide?'flex-start':'center',gap:short?2:6,...(wide?{flex:1,paddingEnd:10}:null)}}>
         <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:wide?undefined:'center',fontFamily:font,
           fontSize:wide?19:short?14:15,color:ink,lineHeight:wide?26:20}}>{label}</T>

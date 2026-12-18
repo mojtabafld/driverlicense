@@ -148,7 +148,7 @@ function LearnSections({ search }: { search: ReactNode }) {
                 padding:12,backgroundColor:s.panel,opacity:pressed?.8:1})}>
               <CardWash tone={(['blue','purple','green','amber'] as const)[i]}/>
               <View style={{position:'absolute',top:12,end:12}}><Icon name="arrowUpRight" color={s.ink} size={16}/></View>
-              <Icon name={g.icon} color={s.ink} size={s.wide?47:38}/>
+              <View style={{zIndex:1}}><Icon name={g.icon} color={s.ink} size={s.wide?47:38}/></View>
               <T style={{fontFamily:medium,textAlign:'center',fontSize:s.wide?17:15,lineHeight:22}}>{g.title}</T>
             </Pressable>)}
         </View>

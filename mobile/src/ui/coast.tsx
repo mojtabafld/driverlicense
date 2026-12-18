@@ -6,7 +6,7 @@ import { useIsDark } from './theme';
 
 // A local, scalable waterfront scene. Each mounted tab owns its paint servers on web.
 const houses = ['#d9684c','#e5b05a','#ebd6ae','#d07d59','#8fb6ae','#f5bd5a','#ce6153','#fff0c1','#94c4c0','#f19b57'];
-export const Coast = memo(function Coast() {
+export const Coast = memo(function Coast({portrait=false}:{portrait?:boolean}) {
   const night = useIsDark();
   const id = 'dk' + useId().replace(/[^a-z0-9]/gi, '');
   const paint = (key: string) => 'url(#' + id + key + ')';
@@ -19,7 +19,7 @@ export const Coast = memo(function Coast() {
     </LinearGradient>
   );
   return <View style={{position:'absolute',top:0,bottom:0,left:0,right:0,direction:'ltr'}} pointerEvents="none" accessible={false} aria-hidden>
-    <Svg width="100%" height="100%" viewBox="0 0 800 440" preserveAspectRatio="xMidYMid slice">
+    <Svg width="100%" height="100%" viewBox={portrait?"92 0 708 440":"0 0 800 440"} preserveAspectRatio="xMidYMid slice">
       <Defs>
         {grad('sky',color('#7dcafa','#101d46'),color('#fff4cf','#8269a4'))}
         {grad('sea',color('#79d2d7','#3e5786'),color('#399cb9','#113958'))}

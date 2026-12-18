@@ -56,7 +56,7 @@ export function TabPage({title, actions, children, onScrollY, headerContent, fil
       <View style={{flex:1,minWidth:0}}>
         {headerContent ?? <T accessibilityRole="header" raw style={{fontFamily:bold,fontSize:s.wide?32:26,lineHeight:42,letterSpacing:RTL?0:-.8}}>{title}</T>}
       </View>
-      <View style={{flexDirection:'row',alignItems:'center',backgroundColor:s.panel,borderWidth:1,borderColor:s.hair,borderRadius:24}}>{actions}</View>
+      {actions && <View style={{flexDirection:'row',alignItems:'center',backgroundColor:s.panel,borderWidth:1,borderColor:s.hair,borderRadius:24}}>{actions}</View>}
     </View>
     <PageScroll ref={ref} testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
       onScroll={onScrollY ? e=>onScrollY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32}
