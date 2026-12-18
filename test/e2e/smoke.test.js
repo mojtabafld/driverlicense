@@ -122,9 +122,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       const expected = ui === 'fa' ? '۲' : ui === 'da' ? '0' : '2';
       await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
-      const scene = await fits(page,'home-scene'), dial = await fits(page,'home-readiness');
-      // Keep the illustration beside the gauge in both writing directions.
-      assert.ok(ui === 'fa' ? scene.x < dial.x : scene.x > dial.x);
+      await checkCenteredGauge(page);
       for (const id of ['home-art-learn','home-art-warning']) {
         assert.equal(await page.getByTestId(id).evaluate(el=>getComputedStyle(el).zIndex),'1');
       }
@@ -221,6 +219,20 @@ async function fits(page, id) {
   return box;
 }
 
+async function checkCenteredGauge(page) {
+  const card = await fits(page,'home-readiness-card');
+  const dial = await fits(page,'home-readiness');
+  // The Tests tab can remain mounted with its own start button.
+  const start = await page.getByTestId('start-test').filter({visible:true}).boundingBox();
+  assert.ok(start && start.width > 0, 'Missing home start button');
+  assert.equal(await page.getByTestId('home-scene').count(), 0);
+  const center = card.x + card.width/2;
+  for (const box of [dial, start]) {
+    assert.ok(Math.abs(box.x + box.width/2 - center) <= 1, JSON.stringify({card, box}));
+  }
+  assert.ok(dial.y + dial.height <= start.y, JSON.stringify({dial, start}));
+}
+
 for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812,'dark'],['da',320,640,'light']]) {
   test('Sign-in layout and email routes ' + ui, async () => {
     const ctx = await browser.newContext({viewport:{width,height},colorScheme:scheme});
@@ -253,6 +265,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.setViewportSize({width:1366,height:850});
     await page.getByTestId('desktop-nav').waitFor({timeout:8000});
     await page.getByTestId('score-9').waitFor({timeout:10000});
+    await checkCenteredGauge(page);
     const chart = await fits(page,'home-progress'), learn = await fits(page,'home-learn');
     assert.ok(learn.x >= chart.x+chart.width-1);
     for (const [tab, id] of [['exam','daily-tests-card'],['learn','course-resume'],['settings','settings-profile']]) {
@@ -264,11 +277,12 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('mobile-nav').waitFor({timeout:5000});
     await page.getByTestId('nav-index').click();
     await page.getByTestId('home-readiness').waitFor({timeout:8000});
-    for (const id of ['home-readiness','home-progress','home-warning','mobile-nav']) await fits(page,id);
+    await checkCenteredGauge(page);
+    for (const id of ['home-progress','home-warning','mobile-nav']) await fits(page,id);
     await page.setViewportSize({width:320,height:640});
     await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
     await fits(page,'trend-ten');
-    await fits(page,'home-readiness');
+    await checkCenteredGauge(page);
     await fits(page,'home-warning');
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
