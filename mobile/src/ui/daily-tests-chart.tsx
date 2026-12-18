@@ -7,13 +7,13 @@ import { faNum } from '@/lib/logic';
 import { useApp } from '@/lib/store';
 import { dayLabel, dayOf } from './date-pick';
 import { T, tap } from './kit';
-import { useNordic } from './nordic';
+import { bold, useStudio } from './studio';
 import { useColors } from './theme';
 
 const DAYS = 7, DAY = 864e5;
 
 export function DailyTestsChart({ height = 120, fill, compact }: { height?: number; fill?: boolean; code?: string; compact?: boolean }) {
-  const c = useColors(), n = useNordic(), { attempts } = useApp();
+  const c = useColors(), n = useStudio(), { attempts } = useApp();
   const [today, setToday] = useState(() => dayOf(Date.now()));
   useEffect(() => {
     const timer = setInterval(() => setToday(dayOf(Date.now())), 60000);
@@ -35,10 +35,10 @@ export function DailyTestsChart({ height = 120, fill, compact }: { height?: numb
   const selected = days.find(d => d.k === pick);
   const total = days.reduce((sum, d) => sum + d.n, 0), max = Math.max(1, ...days.map(d => d.n));
   return (
-    <View testID="daily-tests-card" style={{ borderRadius: 20, padding: 14, gap: compact ? 8 : 10, backgroundColor: n.panel, flexGrow: fill ? 1 : 0 }}>
+    <View testID="daily-tests-card" style={[n.card,{padding:n.wide?24:15,gap:compact?8:10,...(n.wide && fill?{flex:1}:{flexGrow:fill?1:0})}]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{width:8,height:8,borderRadius:4,backgroundColor:n.link}} />
-        <T style={{ flex: 1, fontSize: 18, lineHeight: 26, fontWeight: '700', color: n.ink }}>آزمون‌های روزانه</T>
+        <T style={{ flex: 1, fontSize: 18, lineHeight: 26, fontFamily:bold, color: n.ink }}>آزمون‌های روزانه</T>
       </View>
       <T testID="daily-tests-total" style={{ fontSize: 14, lineHeight: 22, color: c.muted }}>{t('{0} آزمون در ۷ روز گذشته', faNum(total))}</T>
       <View testID="daily-tests-bars" style={{ flexGrow: fill ? 1 : 0, flexDirection: 'row', direction: 'ltr', alignItems: 'stretch', gap: 6 }}>

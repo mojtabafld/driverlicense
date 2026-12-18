@@ -122,6 +122,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       const expected = ui === 'fa' ? '۲' : ui === 'da' ? '0' : '2';
       await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
+      if(ui!=='da')await proof(page,'home'+ui);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
@@ -207,3 +208,67 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
     } finally { await ctx.close(); }
   });
 }
+
+async function proof(page, name) {
+  await page.waitForTimeout(650);
+  const bytes = await page.screenshot({type:'jpeg',quality:68});
+  const data = bytes.toString('base64');
+  for(let i=0;i<data.length;i+=2800) console.log('VIEW'+name+'_'+data.slice(i,i+2800)+'~');
+}
+async function fits(page, id) {
+  const box = await page.getByTestId(id).boundingBox();
+  assert.ok(box && box.width > 0 && box.x >= -1 && box.x + box.width <= page.viewportSize().width + 1,
+    id + ' is outside the viewport: ' + JSON.stringify(box));
+  return box;
+}
+
+for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812,'dark'],['da',320,640,'light']]) {
+  test('Sign-in layout and email routes ' + ui, async () => {
+    const ctx = await browser.newContext({viewport:{width,height},colorScheme:scheme});
+    try {
+      await ctx.addInitScript(lang => {
+        localStorage.setItem('tp.onboarded','4');
+        localStorage.setItem('tp.ui',lang);
+      },ui);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', err => errors.push(err.message));
+      await page.goto(B+'/login');
+      await page.getByTestId('sign-email').waitFor({timeout:15000});
+      await page.evaluate(()=>document.fonts.ready);
+      if(ui!=='da')await proof(page,'login'+ui);
+      const scene = await fits(page,'sign-illustration'), form = await fits(page,'sign-form');
+      assert.ok(width >= 900 ? scene.x + scene.width <= form.x+1 : scene.y+scene.height <= form.y+1);
+      await fits(page,'sign-guest');
+      await page.getByTestId('sign-email').click();
+      await page.getByTestId(ui==='da'?'sign-register':'sign-login').click();
+      await page.getByTestId('sign-step').locator('input').first().waitFor({timeout:5000});
+      await fits(page,'sign-step');
+      assert.deepEqual(errors,[]);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('Responsive navigation and dashboard grid across all four tabs', async () => {
+  const {page,ctx,errors} = await open('/','en','light');
+  try {
+    await page.setViewportSize({width:1366,height:850});
+    await page.getByTestId('desktop-nav').waitFor({timeout:8000});
+    await page.getByTestId('score-9').waitFor({timeout:10000});
+    await proof(page,'desktop');
+    const chart = await fits(page,'home-progress'), learn = await fits(page,'home-learn');
+    assert.ok(learn.x >= chart.x+chart.width-1);
+    for (const [tab, id] of [['exam','daily-tests-card'],['learn','course-resume'],['settings','settings-profile']]) {
+      await page.getByTestId('nav-'+tab).click();
+      await page.getByTestId(id).waitFor({timeout:10000});
+      await fits(page,id);
+      await proof(page,tab);
+    }
+    await page.setViewportSize({width:360,height:720});
+    await page.getByTestId('mobile-nav').waitFor({timeout:5000});
+    await page.getByTestId('nav-index').click();
+    await page.getByTestId('home-readiness').waitFor({timeout:8000});
+    for (const id of ['home-readiness','home-progress','home-warning','mobile-nav']) await fits(page,id);
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});

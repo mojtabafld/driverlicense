@@ -1,5 +1,6 @@
+import { StudyArt } from './study-art';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -58,10 +59,9 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
       onPress={() => { tap(); if (!test.randomLeft && !demo) test.startWith(0); else setOpen(true); }}
       style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
       <LinearGradient colors={[c.button,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
-        style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 }}>
-        <View style={{width: 28}} />
-        <T raw testID="start-test-label" style={{ flex: 1, textAlign: 'center', fontWeight: '800', color: c.onAccent, fontSize: Math.min(25,height * 0.4), lineHeight: 34 }}>{title}</T>
-        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={c.onAccent} size={28} />
+        style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18,justifyContent:'center',gap:12 }}>
+        <T raw testID="start-test-label" style={{ textAlign: 'center', fontFamily: RTL?'Vazirmatn-700':'GSans-700', color: c.onAccent, fontSize: 18, lineHeight: 34 }}>{title}</T>
+        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={c.onAccent} size={22} />
       </LinearGradient>
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
@@ -100,25 +100,32 @@ export function NordicIcon({ name, color, size=26, active=false }: { name:string
 
 export function NordicAction({prefix="home",name,label,count,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
   const c = useNordic();
+  const wide = useWindowDimensions().width >= 900;
+  const hue = name === 'warning' ? 'purple' : 'blue';
   const ink = c.dark ? '#ffffff' : c.ink;
-  const id = prefix + '-' + name;
+  const short = compact && !wide;
+  const font = RTL?'Vazirmatn-700':'GSans-700';
   return (
-    <Pressable accessibilityRole="button" testID={id} onPress={() => { tap(); onPress(); }}
-      style={({pressed}) => ({
-        flex: 1, minWidth: 0, borderRadius: 24, overflow: 'hidden', alignItems: 'center',
-        justifyContent: 'center', opacity: pressed ? 0.85 : 1, backgroundColor: c.panel,
-        paddingVertical: compact ? 6 : 8, paddingHorizontal: 10, gap: compact ? 3 : 5,
+    <Pressable accessibilityRole="button" testID={prefix+'-'+name} onPress={()=>{tap();onPress();}}
+      style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
+        flex:1,minWidth:0,borderRadius:24,overflow:'hidden',alignItems:'center',
+        justifyContent:wide?'flex-start':'center',opacity:pressed?.85:1,backgroundColor:c.panel,
+        flexDirection:wide?'row':'column',paddingVertical:short?8:12,paddingHorizontal:wide?22:8,
+        gap:wide?18:4,transform:[{scale:pressed?.98:1},{translateY:hovered&&!pressed?-2:0}],
       })}>
-      <CardWash tone={name === 'warning' ? 'purple' : 'blue'} />
-      <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,0.07)}} />
-      <View style={{ zIndex: 1 }}>
-        <Icon name={name} size={compact ? 42 : 54} color={ink} />
+      <CardWash tone={hue}/>
+      <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,.065)}}/>
+      <View style={{position:'absolute',end:wide?18:11,top:wide?18:11,opacity:.65}}>
+        <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
       </View>
-      <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:'center',fontSize:14.5,
-        fontWeight:'600',color:ink,lineHeight:compact ? 19 : 21}}>{label}</T>
-      {count != null && <View style={{paddingHorizontal:16,borderRadius:16,backgroundColor:c.disk}}>
-        <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:15,fontWeight:'800',lineHeight:20}}>{faNum(count)}</T>
-      </View>}
+      <StudyArt name={name} size={wide?82:short?48:61}/>
+      <View style={{alignItems:wide?'flex-start':'center',gap:short?2:6,...(wide?{flex:1,paddingEnd:10}:null)}}>
+        <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:wide?undefined:'center',fontFamily:font,
+          fontSize:wide?19:short?14:15,color:ink,lineHeight:wide?26:20}}>{label}</T>
+        {count != null && <View style={{paddingHorizontal:14,borderRadius:16,backgroundColor:c.panel}}>
+          <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:wide?17:14,fontFamily:font,lineHeight:wide?27:21}}>{faNum(count)}</T>
+        </View>}
+      </View>
     </Pressable>
   );
 }

@@ -1,3 +1,4 @@
+import { bold, useStudio } from './studio';
 // «آزمون تصادفی» on the exam tab (main site): random questions from the app's own bank (site/newq.js, written from the
 // Danish rules, not taken from any other site), 5 to 25 like the real test, optionally only questions not answered
 // before («بدون سؤال تکراری»), and how far the user has come through the bank: how many questions answered at least
@@ -19,7 +20,7 @@ import { useApp } from '@/lib/store';
 import { pctText } from './activity';
 import { Icon } from './icon';
 import { DailyTestsChart } from './daily-tests-chart';
-import { NordicAction, useNordic } from './nordic';
+import { NordicAction } from './nordic';
 import { T, tap, useCountUp } from './kit';
 import { useColors } from './theme';
 
@@ -69,24 +70,24 @@ export function NewTestCard({ test, level = 0 }: { test: NewTest; level?: number
 }
 
 function Progress({ answered, total, right, wrong, level = 0 }: { answered: number; total: number; right: number; wrong: number; week: number; level?: number }) {
-  const c = useColors(), nordic = useNordic(), [open, setOpen] = useState(false);
+  const c = useColors(), nordic = useStudio(), [open, setOpen] = useState(false);
   const share = total ? answered / total : 0, animated = useCountUp(share, 1100);
   const shown = total && answered >= total ? 1 : Math.min(0.99, Math.max(0, animated));
   const left = Math.max(0, total - answered);
   const { attempts } = useApp();
   const tests = attempts.filter(a => a.mode !== 'lesson').length, mistakes = mistakeIds(attempts).length;
+  const {wide, gap} = nordic;
   const colors = [c.ok, c.bad, nordic.track];
   const counts = [right, wrong, left];
   const labels = ['درست', 'اشتباه', 'جواب‌نداده'];
   const numberFont = RTL ? 'Vazirmatn-700' : 'GSans-700';
   return (
-    <View style={{ gap: level >= 3 ? 9 : 13, flexGrow: 1 }}>
-      {/* (a short screen, level 3: a tighter card, the percent on the title's line; Mojtaba 2026-11-16, so the page
-          ends above the dock on small phones too) */}
-      <View testID="exam-progress-card" style={{ padding: 14, gap: level >= 3 ? 8 : 12, borderRadius: 20, backgroundColor: nordic.panel }}>
+    <View style={{gap,flexGrow:1}}>
+      <View style={{flexDirection:wide?'row':'column',gap,flexGrow:1}}>
+      <View testID="exam-progress-card" style={[nordic.card,{padding:wide?24:15,gap:wide?20:level>=3?8:12,...(wide?{flex:1}:null)}]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{width:8,height:8,borderRadius:4,backgroundColor:nordic.link}} />
-          <T style={{ flex: 1, fontSize: 18, lineHeight: 26, fontWeight: '700', color: nordic.ink }}>پیشرفت شما</T>
+          <T style={{ flex: 1, fontSize: 18, lineHeight: 26, fontFamily:bold, color: nordic.ink }}>پیشرفت شما</T>
           {level >= 3 ? <T raw style={{ fontSize: 30, lineHeight: 38, fontFamily: numberFont }}>{pctText(shown)}</T> : null}
           <Pressable onPress={() => { tap(); setOpen(v => !v); }} accessibilityRole="button" accessibilityLabel={tr('جزئیات پیشرفت')} accessibilityState={{ expanded: open }} hitSlop={8}
             style={({ pressed }) => ({ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: pressed ? c.surface2 : 'transparent' })}>
@@ -94,7 +95,7 @@ function Progress({ answered, total, right, wrong, level = 0 }: { answered: numb
           </Pressable>
         </View>
         <View style={{ gap: 2 }}>
-          {level >= 3 ? null : <T raw testID="exam-progress-percent" style={{ fontSize: 40, lineHeight: 46, fontFamily: numberFont }}>{pctText(shown)}</T>}
+          {level >= 3 ? null : <T raw testID="exam-progress-percent" style={{ fontSize: wide?50:38, lineHeight: wide?60:44, fontFamily: numberFont }}>{pctText(shown)}</T>}
           <T style={{ fontSize: 14, lineHeight: 22, color: c.muted }}>{t('{0} از {1} سؤال', faNum(answered), faNum(total))}</T>
         </View>
         <View testID="exam-progress-bar" accessibilityRole="progressbar" accessibilityLabel={tr('پیشرفت شما')} accessibilityValue={{ min: 0, max: total, now: answered }} aria-valuemin={0} aria-valuemax={total} aria-valuenow={answered}
@@ -102,7 +103,7 @@ function Progress({ answered, total, right, wrong, level = 0 }: { answered: numb
           {counts.map((n, i) => n ? <View key={labels[i]} testID={`exam-progress-segment-${i}`} style={{ flexGrow: n, flexBasis: 0, minWidth: 0, borderRadius: 6, backgroundColor: colors[i] }} /> : null)}
         </View>
         <View testID="exam-answer-counts" style={{ flexDirection: 'row', gap: 8 }}>
-          {counts.map((n, i) => <View key={labels[i]} testID={`exam-count-${i}`} style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          {counts.map((n, i) => <View key={labels[i]} testID={`exam-count-${i}`} style={{ flex: 1, minWidth: 0, gap: 3, borderRadius:14, backgroundColor:nordic.canvas, padding:wide?12:7 }}>
             <T raw style={{ fontSize: 22, lineHeight: 30, fontFamily: numberFont }}>{faNum(n)}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors[i] }} />
@@ -123,7 +124,8 @@ function Progress({ answered, total, right, wrong, level = 0 }: { answered: numb
         </View> : null}
       </View>
       <DailyTestsChart fill compact={level >= 3} />
-      <View style={{ flexDirection: 'row', gap: 13 }}>
+      </View>
+      <View style={{flexDirection:'row',gap:wide?gap:12,minHeight:wide?138:116}}>
         <NordicAction prefix="exam" compact={level >= 2} name="clock" count={tests} label={tr('تاریخچه')} onPress={() => router.push('/history')} />
         <NordicAction prefix="exam" compact={level >= 2} name="warning" count={mistakes} label={tr('اشتباهات')} onPress={() => router.push('/mistakes')} />
       </View>

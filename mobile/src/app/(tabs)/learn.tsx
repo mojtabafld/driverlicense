@@ -8,29 +8,30 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
 import { router, useIsFocused, type Href } from 'expo-router';
-import { View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { API_URL, PROVE_BANK, PROVE_PICS } from '@/lib/config';
 import { COURSE } from '@/lib/course';
 import { useCourseProgress } from '@/lib/course-progress';
 import { faNum } from '@/lib/logic';
-import { t, tr } from '@/lib/i18n';
+import { tr } from '@/lib/i18n';
 import { useApp } from '@/lib/store';
 import { CoachButton } from '@/ui/coach-button';
 import { Icon, type IconName } from '@/ui/icon';
-import { PageIcon } from '@/ui/page-icon';
-import { Card, Screen, T } from '@/ui/kit';
-import { Head, Tiles, iconOf } from '@/ui/home-knowledge';
+import { TabPage, bold, medium, useStudio } from '@/ui/studio';
+import { copy } from '@/ui/nordic';
+import { StudyArt } from '@/ui/study-art';
+import { Card, RoundIcon, T, tap } from '@/ui/kit';
+import { iconOf } from '@/ui/home-knowledge';
 import { SearchBox } from '@/ui/search-box';
-import { ServiceCarousel, type ServiceItem } from '@/ui/service-carousel';
-import { ARC, useColors, useIsDark } from '@/ui/theme';
-import { LearnBookArt } from '@/ui/header-art';
+import { CardWash, type ServiceItem } from '@/ui/service-carousel';
+import { useColors, useIsDark } from '@/ui/theme';
 import { mix, rgba } from '@/ui/palette';
 
 // The five learning cards show their original illustrations inside theme-colored pastel frames.
 function Part({ n, icon, title, text, note, href }: { n: number; icon: IconName; title: string; text: string; note?: string; href: Href }) {
-  const c = useColors();
+  const c = useColors(), studio = useStudio();
   const { learnArt } = useApp();
   // The dark theme draws the card's own dark picture (6–10: the same drawing on a dark tint of its colour; Mojtaba
   // 2026-10-22) once the server has made it, with the light theme's fade; until then the light one.
@@ -48,7 +49,7 @@ function Part({ n, icon, title, text, note, href }: { n: number; icon: IconName;
     </View>
   );
   return (
-    <Card onPress={() => router.push(href)} style={{ flexGrow: 1, flexShrink: 0, padding: 0, overflow: 'hidden', minHeight: tiny ? 52 : short ? 62 : 92 }}>
+    <Card onPress={() => router.push(href)} style={{...studio.card,flexGrow:1,flexShrink:0,padding:0,overflow:'hidden',minHeight:studio.wide?112:tiny?58:short?70:96,...(studio.wide && n>1?{width:'48%'}:null)}}>
       <View accessibilityRole="button" accessibilityLabel={title} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: tiny ? 6 : short ? 7 : 12, paddingHorizontal: 12 }}>
         <LinearGradient colors={frameColors} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
           style={{ width: pictureSize, height: pictureSize, flexShrink: 0, borderRadius: pictureSize * 14 / 48, borderWidth: 1.2,
@@ -57,7 +58,7 @@ function Part({ n, icon, title, text, note, href }: { n: number; icon: IconName;
             : <Icon name={icon} size={Math.round(pictureSize * 0.65)} color={c.link} weight="semibold" />}
         </LinearGradient>
         <View style={{ flex: 1, gap: 1 }}>
-          <T style={{ fontSize: short ? 16 : 17.5, lineHeight: short ? 22 : 25, fontWeight: '700' }} numberOfLines={short ? 1 : 2}>{title}</T>
+          <T style={{ fontSize: short ? 16 : 17.5, lineHeight: short ? 22 : 25, fontFamily:bold }} numberOfLines={short ? 1 : 2}>{title}</T>
           {tiny ? null : <T style={{ fontSize: 12.5, lineHeight: 18, color: c.muted }} numberOfLines={1}>{text}</T>}
           {note ? <T style={{ fontSize: 11.5, lineHeight: 17, color: c.faint }} numberOfLines={1}>{note}</T> : null}
         </View>
@@ -108,38 +109,83 @@ const GUIDES: ServiceItem[] = [
   { number: '003', title: 'آموزش حق تقدم', description: 'چه کسی اول می‌رود؟', icon: 'priority', tone: 'amber', onPress: () => router.push('/priority') },
   { number: '004', title: 'واژه‌نامه‌ی آزمون', description: 'واژه‌های دانمارکی آزمون', icon: 'translate', tone: 'blue', onPress: () => router.push('/glossary') },
 ];
-const TONE_CYCLE: ServiceItem['tone'][] = ['blue', 'purple', 'green', 'amber', 'red'];
 function LearnSections({ search }: { search: ReactNode }) {
-  const { done } = useCourseProgress();
+  const { done } = useCourseProgress(), s = useStudio();
   const lessons = COURSE.flatMap(ch => ch.lessons), finished = lessons.filter(l => done[l.id]).length;
+  const next = lessons.find(l=>!done[l.id]);
+  const gap = s.wide?16:12;
+  const columns = s.wide?4:2;
+  const heading = {fontFamily:bold,fontSize:s.wide?23:20,lineHeight:30};
   return (
-    <View style={{ gap: 28 }}>
+    <View style={{gap:s.wide?24:18}}>
       {search}
-      <View style={{ gap: 12 }}>
-        <Head title={tr('آموزش گام‌به‌گام')}
-          text={finished ? t('فصل به فصل، مثل آزمون. {0} از {1} درس را تمام کرده‌اید.', faNum(finished), faNum(lessons.length))
-            : t('فصل به فصل، مثل آزمون: {0} درس در {1} فصل، هر کدام با تمرین و آزمون کوتاه.', faNum(lessons.length), faNum(COURSE.length))} />
-        {/* the chapters as the gradient cards that slide sideways (Mojtaba 2026-11-13; outlined tiles before) */}
-        {/* (half its height since 2026-11-14, Mojtaba; 250 before) */}
-        <ServiceCarousel height={125} items={[
-          // «همه‌ی فصل‌ها» as the row's first card (Mojtaba 2026-11-16: its last card, a button under the cards before)
-          { number: '000', title: 'همه‌ی فصل‌ها', description: 'فهرست همه‌ی فصل‌ها و درس‌ها', icon: 'learn' as IconName, tone: 'blue' as ServiceItem['tone'], onPress: () => router.push('/course') },
-          ...COURSE.map((ch, i): ServiceItem => ({ number: String(i + 1).padStart(3, '0'), title: ch.title, description: ch.sub,
-          icon: CHAPTER_ICON[ch.id] ?? iconOf(ch.title), tone: TONE_CYCLE[(i + 1) % TONE_CYCLE.length], done: ch.lessons.every(l => done[l.id]),
-          onPress: () => router.push({ pathname: '/course-lesson', params: { id: (ch.lessons.find(l => !done[l.id]) ?? ch.lessons[0]).id } }) }))]} />
+      <Pressable testID="course-resume" accessibilityRole="button"
+        onPress={()=>{tap();if(next)router.push({pathname:'/course-lesson',params:{id:next.id}});else router.push('/course');}}
+        style={({pressed})=>({...s.card,backgroundColor:s.tile,padding:s.wide?26:16,flexDirection:'row',
+          gap:s.wide?24:12,alignItems:'center',opacity:pressed?.8:1})}>
+        <StudyArt name="learn" size={s.wide?94:s.width<360?48:64}/>
+        <View style={{flex:1,gap:6}}>
+          <T raw style={{fontFamily:medium,color:s.link,fontSize:13,lineHeight:20}}>
+            {next?(finished?copy('Continue lesson','ادامهٔ درس','Fortsæt lektion'):copy('First lesson','اولین درس','Første lektion')):tr('همه‌ی فصل‌ها')}
+          </T>
+          <T numberOfLines={2} style={heading}>{next?.title ?? 'آموزش گام‌به‌گام'}</T>
+          <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+            <View style={{flex:1,height:7,borderRadius:6,backgroundColor:s.track,overflow:'hidden'}}>
+              <View style={{width:`${100*finished/Math.max(1,lessons.length)}%`,height:7,backgroundColor:s.link,borderRadius:6}}/>
+            </View>
+            <T raw style={{fontSize:13,fontFamily:medium,writingDirection:'ltr'}}>{faNum(finished)}/{faNum(lessons.length)}</T>
+          </View>
+        </View>
+        <Icon name="arrowLeft" color={s.link} size={23}/>
+      </Pressable>
+      <View style={{gap:10}}>
+        <T style={heading}>راهنماها</T>
+        <View style={{flexWrap:'wrap',flexDirection:'row',gap}}>
+          {GUIDES.map((g,i)=>
+            <Pressable key={g.number} accessibilityRole="button" testID={'guide-'+g.number} onPress={()=>{tap();g.onPress?.();}}
+              style={({pressed})=>({width:Math.floor((s.inner-gap*(columns-1))/columns),minHeight:s.wide?138:110,
+                borderRadius:24,overflow:'hidden',alignItems:'center',justifyContent:'center',gap:8,
+                padding:12,backgroundColor:s.panel,opacity:pressed?.8:1})}>
+              <CardWash tone={(['blue','purple','green','amber'] as const)[i]}/>
+              <View style={{position:'absolute',top:12,end:12}}><Icon name="arrowUpRight" color={s.ink} size={16}/></View>
+              <Icon name={g.icon} color={s.ink} size={s.wide?47:38}/>
+              <T style={{fontFamily:medium,textAlign:'center',fontSize:s.wide?17:15,lineHeight:22}}>{g.title}</T>
+            </Pressable>)}
+        </View>
       </View>
-      <View style={{ gap: 12 }}>
-        <Head title={tr('راهنماها')} text={tr('قوانین، تابلوها و حق تقدم به زبان ساده، و واژه‌های دانمارکی آزمون.')} />
-        {/* (the four as separate tiles, as the home page's lessons «آماده شدن برای رانندگی»: Mojtaba 2026-11-13; one tall
-            card at a time before) */}
-        <Tiles gradient items={GUIDES.map(g => ({ key: g.number, title: tr(g.title), icon: g.icon, onPress: g.onPress ?? (() => {}) }))} />
+      <View style={{gap:12}}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+          <T style={{...heading,flex:1}}>آموزش گام‌به‌گام</T>
+          <Pressable accessibilityRole="button" style={{paddingVertical:8,flexDirection:'row',alignItems:'center'}} onPress={()=>{tap();router.push('/course');}}>
+            <T style={{fontFamily:medium,fontSize:14,color:s.link}}>همه‌ی فصل‌ها</T><Icon name="chevronLeft" color={s.link} size={18}/>
+          </Pressable>
+        </View>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap}}>
+          {COURSE.map((ch,i)=>{
+            const remaining=ch.lessons.find(l=>!done[l.id]);
+            const lesson=remaining ?? ch.lessons[0];
+            return <Pressable key={ch.id} accessibilityRole="button"
+              onPress={()=>{tap();router.push({pathname:'/course-lesson',params:{id:lesson.id}});}}
+              style={({pressed})=>({...s.card,width:s.wide?Math.floor((s.inner-gap)/2):'100%',
+                flexDirection:'row',alignItems:'center',gap:13,padding:16,opacity:pressed?.8:1})}>
+              <View style={{padding:11,backgroundColor:s.tile,borderRadius:15}}>
+                <Icon name={CHAPTER_ICON[ch.id] ?? iconOf(ch.title)} size={25} color={s.link}/>
+              </View>
+              <View style={{flex:1,gap:3}}>
+                <T style={{fontFamily:medium,fontSize:16,lineHeight:22}}>{ch.title}</T>
+                <T style={{fontSize:13,color:s.muted,lineHeight:20}}>{ch.sub}</T>
+              </View>
+              {remaining?<T raw style={{color:s.muted,fontFamily:medium}}>{faNum(i+1)}</T>:<Icon name="checkCircle" size={22} color={s.link}/>}
+            </Pressable>;
+          })}
+        </View>
       </View>
     </View>
   );
 }
 
 export default function Learn() {
-  const focused = useIsFocused();
+  const focused = useIsFocused(), studio = useStudio();
   const [searchDocked, setSearchDocked] = useState(false);
   const [searchHeight, setSearchHeight] = useState(56);
   // Screen places its first body item 6px below the fixed header. Keep this slot's size while search is in the header.
@@ -150,14 +196,12 @@ export default function Learn() {
   const { done } = useCourseProgress();
   const { bank, attempts } = useApp();
   const ready = COURSE.flatMap(ch => ch.lessons), finished = ready.filter(l => done[l.id]).length;
-  const ins = useSafeAreaInsets(), short = useWindowDimensions().height - ins.top - ins.bottom < 780;
   const tried = new Set(attempts.filter(a => a.mode === 'lesson').map(a => a.lesson)).size, all = bank?.tests.length ?? 44;
   return (
-    // Main site: the five cards share the screen's height between the search box and the tab bar (taller on tall
-    // phones, never shorter than their content; Mojtaba 2026-10-18).
-    <Screen headerContent={!PROVE_PICS && searchDocked ? <SearchBox compact /> : undefined}
-      onScrollY={!PROVE_PICS ? y => { if (focused) setSearchDocked(y >= searchHeight + 6); } : undefined} fill={!PROVE_PICS && PROVE_BANK} gap={short ? 10 : 14} barGap={PROVE_PICS || !PROVE_BANK ? undefined : 16} lead={<PageIcon name="learn" />} title="آموزش" subtitle="درس‌ها، تابلوها و قوانین راه" hero={{ pic: 1, icon: 'learn', art: ARC ? LearnBookArt : undefined }}
-      heroAction={{ icon: 'calendar', label: 'تقویم', onPress: () => router.push('/calendar') }} heroExtra={<CoachButton from="learn" />}>
+    <TabPage id="lessons-page" title={copy('Lessons','آموزش','Lektioner')}
+      headerContent={!PROVE_PICS && searchDocked ? <SearchBox compact/> : undefined}
+      onScrollY={!PROVE_PICS ? y=>{if(focused)setSearchDocked(y>=searchHeight+6);} : undefined}
+      actions={<><CoachButton from="learn"/><RoundIcon icon="calendar" label="تقویم" onPress={()=>router.push('/calendar')}/></>}>
       {PROVE_PICS ? (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -172,7 +216,7 @@ export default function Learn() {
         </View>
       ) : (
         PROVE_BANK ? (
-        <View style={{ gap: short ? 8 : 10, flex: 1 }}>
+        <View style={{ gap:studio.gap }}>
           {/* Search the learning pages (the course, rules, signs, right of way) by their words and, with «جستجو», by the
               AI; the results open on their own page (app/course-search.tsx). */}
           {search}
@@ -184,13 +228,15 @@ export default function Learn() {
             <Part n={1} icon="learn" title="آموزش گام‌به‌گام" href="/course" text="فصل به فصل، مثل آزمون"
               note={finished ? `${faNum(finished)} از ${faNum(ready.length)} درس انجام شده` : undefined} />
           )}
+          <View style={{flexDirection:studio.wide?'row':'column',flexWrap:'wrap',gap:studio.gap}}>
           <Part n={2} icon="rules" title="قوانین" href="/rules" text="قوانین مهم به زبان ساده" />
           <Part n={3} icon="sign" title="علائم رانندگی" href="/signs" text="تابلوها و خط‌کشی‌ها" />
           <Part n={4} icon="priority" title="آموزش حق تقدم" href="/priority" text="چه کسی اول می‌رود؟" />
           <Part n={5} icon="translate" title="واژه‌نامه‌ی آزمون" href="/glossary" text="واژه‌های دانمارکی آزمون" />
+          </View>
         </View>
         ) : <LearnSections search={search} />
       )}
-    </Screen>
+    </TabPage>
   );
 }
