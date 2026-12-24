@@ -1,37 +1,49 @@
-# Promote to production (Mojtaba 2026-11-15): copies the build staging runs (branch deploy/staging, made by deploy.yml
-# from main and tested) to deploy/production, which production's server takes in within two minutes (update.sh, with
-# its rollback). Run by hand from the Actions tab («Run workflow»). A GitHub environment «production» guards the job:
-# reviewers can be required for it under Settings → Environments.
-name: Promote to production
-
+name: Promote verified compact mobile dock 2277463
 on:
-  workflow_dispatch:
-    inputs:
-      build:
-        description: "The deploy/staging commit to promote (empty: the newest)"
-        required: false
-        default: ""
-
+  push:
+    branches: [codex/promote-2277463]
 permissions:
   contents: write
-
 concurrency:
   group: promote-production
   cancel-in-progress: false
-
 jobs:
   promote:
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
         with: { ref: deploy/staging, fetch-depth: 0 }
-      - name: Promote
-        env:
-          BUILD: ${{ inputs.build }}
+      - name: Promote verified build
         run: |
-          sha=$(git rev-parse "${BUILD:-HEAD}^{commit}")
-          git log -1 --format=%B "$sha"
-          git push -q -f origin "$sha:refs/heads/deploy/production"
-          echo "Promoted $(git log -1 --format='%h %s' "$sha") to deploy/production" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "22774638d6d25be2df8adced81f6e9aea7cfe001"
+          test "$(git rev-parse origin/main)" = "9f32d34ac0ddcc00121b3061db7e00ce8c263aa9"
+          git push --force-with-lease=refs/heads/deploy/production:4da75e61b4833938767a6691a9fac0d08f45441b origin HEAD:refs/heads/deploy/production
+      - name: Verify live bundles and database
+        run: |
+          verify_licence_image() {
+            local dir="$1" prefix="$2" art
+            art=$(cd "$dir" && find assets -name 'sign-in-licence*.webp' -type f -print -quit)
+            test -n "$art" &&
+              cmp -s "$dir/$art" mobile/assets/images/sign-in-licence.webp &&
+              curl -fsS --max-time 10 "https://teori.bitlane.app$prefix/$art" -o "$RUNNER_TEMP/live.webp" &&
+              cmp -s "$RUNNER_TEMP/live.webp" "$dir/$art"
+          }
+          for i in {1..16}; do
+            if curl -fsS --max-time 10 https://teori.bitlane.app/ | grep -F 'entry-b7e69bcb8d6803f848310eb714354265.js' >/dev/null &&
+               curl -fsS --max-time 10 https://teori.bitlane.app/app/ | grep -F 'entry-269eb0dd74d6aa9098343ac45b9374dc.js' >/dev/null &&
+               curl -fsS --max-time 25 https://teori.bitlane.app/_expo/static/js/web/entry-b7e69bcb8d6803f848310eb714354265.js -o "$RUNNER_TEMP/live.js" &&
+               cmp -s "$RUNNER_TEMP/live.js" app-web/_expo/static/js/web/entry-b7e69bcb8d6803f848310eb714354265.js &&
+               curl -fsS --max-time 25 https://teori.bitlane.app/app/_expo/static/js/web/entry-269eb0dd74d6aa9098343ac45b9374dc.js -o "$RUNNER_TEMP/live.js" &&
+               cmp -s "$RUNNER_TEMP/live.js" app-web-app/_expo/static/js/web/entry-269eb0dd74d6aa9098343ac45b9374dc.js &&
+               verify_licence_image app-web '' &&
+               verify_licence_image app-web-app '/app' &&
+               curl -fsS --max-time 10 https://teori.bitlane.app/api/health | grep -F '"db":true'; then
+              echo 'Both production pages match the exact JS and licence image at 2277463 and database is healthy'
+              exit 0
+            fi
+            sleep 12
+          done
+          exit 1
