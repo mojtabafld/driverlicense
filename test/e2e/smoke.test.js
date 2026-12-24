@@ -435,3 +435,38 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+async function mockCard(page,name,ids) {
+  await page.evaluate(()=>document.fonts.ready);
+  const boxes=await Promise.all(ids.map(async id => await page.getByTestId(id).filter({visible:true}).boundingBox()));
+  const x = Math.min(...boxes.map(b=>b.x)), y = Math.min(...boxes.map(b=>b.y));
+  const width = Math.max(...boxes.map(b=>b.x+b.width)) - x;
+  const height = Math.max(...boxes.map(b=>b.y+b.height)) - y;
+  const img = await page.screenshot({clip:{x:x-8,y:y-14,width:width+16,height:height+28},type:'png',animations:'disabled'});
+  for(const s of img.toString('base64').match(/.{1,8000}/g)) console.log('VIEW'+name+'_'+s+'~');
+}
+
+test('Preview mock start colours',async()=>{
+  for (const [ui,scheme,width,height,tag,base] of [['en','dark',440,956,'slate','/app/'],['fa','dark',390,844,'emerald','/'],['da','light',320,640,'coral','/'],['en','light',1366,850,'violet','/'],['en','dark',390,844,'graphite','/']]) {
+    const {page,ctx}=await open(base,ui,scheme,tag);
+    try {
+      await page.setViewportSize({width,height});
+      await page.getByTestId('home-readiness').waitFor({timeout:20000});
+      await page.evaluate(()=>document.fonts.ready);
+      const snap=async k=>{
+        const el=page.getByTestId('start-test').filter({visible:true});
+        await el.waitFor({timeout:8000});
+        await page.waitForTimeout(370);
+        const info=await el.evaluate(b=>[getComputedStyle(b.querySelector('svg path')).fill,getComputedStyle(b.querySelector('[data-testid="start-test-label"]')).color,[...b.querySelectorAll('div')].map(e=>getComputedStyle(e).backgroundImage).filter(bg=>bg.includes('gradient'))]);
+        console.log('PAINT',tag+k,JSON.stringify(info));
+        await mockCard(page,tag+k,['start-test']);
+      };
+      await snap('Home');
+      await page.getByTestId('nav-exam').click();
+      await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
+      await snap('Exam');
+      await page.emulateMedia({colorScheme:scheme==='dark'?'light':'dark'});
+      await snap('Switch');
+    } finally {await ctx.close()}
+  }
+});
