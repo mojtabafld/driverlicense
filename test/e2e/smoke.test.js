@@ -398,3 +398,35 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+async function mockCard(page,name,ids) {
+  await page.evaluate(()=>document.fonts.ready);
+  const boxes=await Promise.all(ids.map(async id => await page.getByTestId(id).boundingBox()));
+  const x = Math.min(...boxes.map(b=>b.x)), y = Math.min(...boxes.map(b=>b.y));
+  const width = Math.max(...boxes.map(b=>b.x+b.width)) - x;
+  const height = Math.max(...boxes.map(b=>b.y+b.height)) - y;
+  const img = await page.screenshot({clip:{x:x-3,y:y-3,width:width+6,height:height+6},type:'png',animations:'disabled'});
+  for(const s of img.toString('base64').match(/.{1,8000}/g)) console.log('VIEW'+name+'_'+s+'~');
+}
+test('Preview mock home artwork',async()=>{
+  for (const [ui,scheme,width,height,tag] of [['en','light',390,844,'mobile'],['fa','dark',440,956,'rtl'],['da','light',320,640,'small'],['en','light',1366,850,'wide']]) {
+    const {page,ctx}=await open('/',ui,scheme);
+    try {
+      await page.setViewportSize({width,height});
+      await page.getByTestId('home-art-warning').waitFor({timeout:20000});
+      await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await mockCard(page,tag,['home-learn','home-warning']);
+      if(tag==='mobile'){
+        await page.getByTestId('nav-learn').click();
+        await page.getByTestId('course-resume').waitFor({timeout:15000});
+        await page.waitForTimeout(450);
+        await mockCard(page,'course',['course-resume']);
+        await page.getByTestId('nav-exam').click();
+        await page.getByTestId('exam-art-clock').waitFor({timeout:14000});
+        await page.waitForTimeout(450);
+        await mockCard(page,'tests',['exam-clock','exam-warning']);
+      }
+    } finally {await ctx.close()}
+  }
+});
