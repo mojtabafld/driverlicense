@@ -796,7 +796,7 @@ const isProtected = p => p === '/data.js' || p === '/newq.js' || p.startsWith('/
 // that copy shows prove.dk's own pictures (PROVE_PICS in mobile/src/lib/config.ts). It is a fixed copy, kept as it was
 // built (`npm run build:web` builds the root only; `npm run build:web-app` builds the copy again), and its question
 // bank and the questions' pictures are fixed too (frozen/app/, FROZEN in config.ts).
-const APP_MIME = { ...MIME, '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.map': 'application/json' };
+const APP_MIME = { ...MIME, '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.map': 'application/json' };
 // DEFAULT_THEME: the main site's colour theme for everyone who has not picked one (mobile/src/ui/palette.ts; default
 // graphite). Written into the root page and /app's, so the web versions start in it; phones read it from /api/config.
 const THEMES = ['ocean', 'violet', 'lime', 'coral', 'amber', 'emerald', 'forest', 'rose', 'sky', 'mono', 'teal', 'indigo', 'orchid', 'slate', 'graphite'];
