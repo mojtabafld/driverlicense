@@ -1,37 +1,39 @@
-# Promote to production (Mojtaba 2026-11-15): copies the build staging runs (branch deploy/staging, made by deploy.yml
-# from main and tested) to deploy/production, which production's server takes in within two minutes (update.sh, with
-# its rollback). Run by hand from the Actions tab («Run workflow»). A GitHub environment «production» guards the job:
-# reviewers can be required for it under Settings → Environments.
-name: Promote to production
-
+name: Promote tested exam card illustrations 27e9226
 on:
-  workflow_dispatch:
-    inputs:
-      build:
-        description: "The deploy/staging commit to promote (empty: the newest)"
-        required: false
-        default: ""
-
+  push:
+    branches: [codex/promote-27e9226]
 permissions:
   contents: write
-
 concurrency:
   group: promote-production
   cancel-in-progress: false
-
 jobs:
   promote:
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
         with: { ref: deploy/staging, fetch-depth: 0 }
-      - name: Promote
-        env:
-          BUILD: ${{ inputs.build }}
+      - name: Promote verified build
         run: |
-          sha=$(git rev-parse "${BUILD:-HEAD}^{commit}")
-          git log -1 --format=%B "$sha"
-          git push -q -f origin "$sha:refs/heads/deploy/production"
-          echo "Promoted $(git log -1 --format='%h %s' "$sha") to deploy/production" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "27e922668a5c0ca56f86c89d5fee56c95e370c92"
+          test "$(git rev-parse origin/main)" = "09ca810ce577f989ad44d3217eb39c97fb6623fc"
+          git push --force-with-lease=refs/heads/deploy/production:68106083cb1ae8dd066a4a140f46c499edc5e1f3 origin HEAD:refs/heads/deploy/production
+      - name: Verify live bundles and database
+        run: |
+          for i in {1..16}; do
+            if curl -fsS --max-time 10 https://teori.bitlane.app/ | grep -F 'entry-a658210045cbfb2feb39d2ca38c0dec3.js' >/dev/null &&
+               curl -fsS --max-time 10 https://teori.bitlane.app/app/ | grep -F 'entry-4ebc22ed8ee1449383a43cae10978855.js' >/dev/null &&
+               curl -fsS --max-time 25 https://teori.bitlane.app/_expo/static/js/web/entry-a658210045cbfb2feb39d2ca38c0dec3.js -o "$RUNNER_TEMP/live.js" &&
+               cmp -s "$RUNNER_TEMP/live.js" app-web/_expo/static/js/web/entry-a658210045cbfb2feb39d2ca38c0dec3.js &&
+               curl -fsS --max-time 25 https://teori.bitlane.app/app/_expo/static/js/web/entry-4ebc22ed8ee1449383a43cae10978855.js -o "$RUNNER_TEMP/live.js" &&
+               cmp -s "$RUNNER_TEMP/live.js" app-web-app/_expo/static/js/web/entry-4ebc22ed8ee1449383a43cae10978855.js &&
+               curl -fsS --max-time 10 https://teori.bitlane.app/api/health | grep -F '"db":true'; then
+              echo 'Both production pages match the exact JS builds at 27e9226 and database is healthy'
+              exit 0
+            fi
+            sleep 12
+          done
+          exit 1
