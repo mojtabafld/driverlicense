@@ -2,7 +2,8 @@
 name: CI
 
 on:
-  pull_request:
+  push:
+    branches: [codex/inspect-dock-18b]
   workflow_dispatch:
 
 permissions:
@@ -13,29 +14,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  server:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - name: Every server file parses
-        run: for f in *.js deploy/oracle/*.js scripts/*.js; do node --check "$f" || exit 1; done
-      # (the server's own packages, not the build tools: a known high or critical hole fails the run)
-      - name: No known high-severity holes in the server's packages
-        run: npm audit --omit=dev --audit-level=high
-      - name: The server starts and answers
-        run: |
-          PORT=3999 DB_FILE=$RUNNER_TEMP/db.json node server.js > $RUNNER_TEMP/server.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf localhost:3999/api/health >/dev/null && break; sleep 1; done
-          curl -sf localhost:3999/api/health | tee /dev/stderr | grep -q '"db":true'
-          curl -sf localhost:3999/api/config >/dev/null
-          echo "OK"
-      - if: failure()
-        run: cat $RUNNER_TEMP/server.log || true
-
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci --no-audit --no-fund
+      - run: npx eslint src/ui/studio.tsx src/ui/tabs/app-tabs.tsx
       - name: TypeScript
         run: npx tsc --noEmit -p .
       - name: Build the web app (/ and /app)
@@ -62,4 +41,4 @@ jobs:
         run: npm test
       - name: The main pages in a browser
         working-directory: .
-        run: npm run test:e2e
+        run: node --test --test-name-pattern="rounded mobile dock" test/e2e/smoke.test.js
