@@ -22,7 +22,7 @@ export function useStudio() {
   const pad = wide ? 28 : width < 360 ? 12 : 16;
   const top = ins.top + (wide ? TOP_NAV : 0);
   // Float above the edge without stacking another gap on top of Android navigation.
-  const dockInset = Platform.OS === 'android' ? Math.max(12, ins.bottom) : 12;
+  const dockInset = Platform.OS === 'android' ? Math.max(18, ins.bottom) : 18;
   const bottom = wide ? ins.bottom : TAB_BAR_H + dockInset;
   const room = height - top - bottom;
   const compact = room < 650;
