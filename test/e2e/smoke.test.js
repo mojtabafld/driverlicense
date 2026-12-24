@@ -483,3 +483,44 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+async function showSample(page,name,opts={}) {
+  await page.evaluate(()=>document.fonts.ready);
+  await page.waitForTimeout(100);
+  const bytes = await page.screenshot({type:'jpeg',quality:90, ...opts});
+  for (const str of bytes.toString('base64').match(/.{1,6400}/g)) console.log('VIEW'+name+'_'+str+'~');
+}
+
+test('Review the painted pill and tab position',async()=>{
+  for (const [url,ui,mode,palette] of [['/app/','en','dark','slate'],['/','fa','light','violet']]) {
+    const {ctx,page}=await open(url,ui,mode,palette);
+    try {
+      const session=await ctx.newCDPSession(page);
+      const sizes=ui==='en'?[[440,956,62,34],[440,956,62,0],[390,844,47,34],[768,1024,24,20]]:[[375,812,44,34],[320,640,0,0]];
+      for(const [width,height,top,bottom] of sizes){
+        await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom}});
+        await page.setViewportSize({width,height});
+        await page.reload();
+        await page.getByTestId('home-readiness').waitFor({timeout:15000});
+        await page.waitForTimeout(500);
+        const info=await page.getByTestId('mobile-nav').evaluate(el=>{
+          const pill=el.querySelector('[role=tablist]'), panel=pill.getBoundingClientRect();
+          return {width:panel.width,height:panel.height, gap:innerHeight-panel.bottom,
+            radii:getComputedStyle(pill).borderRadius,tabBottoms:[...el.querySelectorAll('[role=tab]')].map(tab=>innerHeight-tab.getBoundingClientRect().bottom),
+            scrollBottom:innerHeight-document.querySelector('[data-testid=main-page-scroll]').getBoundingClientRect().bottom};
+        });
+        console.log('PILL'+[width,height,top,bottom].join('-'),JSON.stringify(info));
+        const cut=width===440 && bottom===34 ? height : 250;
+        await showSample(page,'nav'+width+'b'+bottom,{clip:{x:0,y:height-cut,width,height:cut}});
+        if(width===440&&bottom===34){
+          for(const [tab,id] of [['exam','tests-page'],['learn','lessons-page'],['settings','profile-page']]) {
+            await page.getByTestId('nav-'+tab).click();await page.getByTestId(id).waitFor({timeout:10000});
+            await page.waitForTimeout(250);
+            await page.getByTestId(id).getByTestId('main-page-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
+            await showSample(page,tab,{clip:{x:0,y:height-220,width,height:220}});
+          }
+        }
+      }
+    }finally{await ctx.close()}
+  }
+});
