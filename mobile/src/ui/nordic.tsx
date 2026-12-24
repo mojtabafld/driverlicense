@@ -16,6 +16,17 @@ import type { NewTest } from './new-test';
 
 export const copy = (en: string, fa: string, da: string) => UI_LANG === 'fa' ? fa : UI_LANG === 'da' ? da : en;
 export const direction = RTL ? 'rtl' : 'ltr';
+
+// Keep the brightest end of the gradient readable under light text and icons.
+function shadeForLightText(base: string, foreground: string, shade: string) {
+  const maxLum = (luminance(foreground) + 0.05) / 4.5 - 0.05;
+  let fill = base;
+  for (let i = 1; i <= 20 && luminance(fill) > maxLum; i++) {
+    fill = mix(base, shade, i / 20);
+  }
+  return fill;
+}
+
 // Keep the Nordic layout while deriving every surface from the account palette.
 export function useNordic() {
   const dark = useIsDark(), theme = useColors();
@@ -31,11 +42,7 @@ export function useNordic() {
     link = mix(theme.link, ink, step / 10);
   }
   const onAccent = dark ? textOn(accent, theme.accentText) : '#ffffff';
-  // Keep the palette hue and give white text at least 4.5:1 on the lighter stop.
-  let button = accent;
-  for (let i = 1; !dark && i <= 20 && 1.05 / (luminance(button) + 0.05) < 4.5; i++) {
-    button = mix(accent, '#000000', i / 20);
-  }
+  const button = dark ? accent : shadeForLightText(accent, onAccent, '#000000');
   const edge = mix(button, luminance(onAccent) > 0.5 ? '#000000' : '#ffffff', 0.09);
   return {
     dark, ink, accent, link, button, onAccent, edge, panel, disk,
@@ -53,16 +60,21 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
   const close = () => setOpen(false);
   const title = copy('Start test', 'شروع آزمون', 'Start prøve');
   const disabled = !test.ready;
+  // Soften the active accent against the current panel, especially in dark mode.
+  const foreground = c.dark ? mix(c.link, '#ffffff', 0.84) : '#ffffff';
+  const shade = c.dark ? c.panel : c.ink;
+  const fill = shadeForLightText(mix(c.accent, c.panel, c.dark ? 0.18 : 0.07), foreground, shade);
+  const edge = mix(fill, shade, c.dark ? 0.07 : 0.10);
   const choose = (n: number) => { tap(); close(); test.startWith(n); };
   return <>
     <Pressable testID="start-test" accessibilityRole="button" disabled={disabled}
       accessibilityState={{ disabled, expanded: open }} accessibilityLabel={title}
       onPress={() => { tap(); if (!test.randomLeft && !demo) test.startWith(0); else setOpen(true); }}
       style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
-      <LinearGradient colors={[c.button,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
+      <LinearGradient colors={[fill,edge]} start={{x:0,y:0}} end={{x:1,y:1}}
         style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18,justifyContent:'center',gap:12 }}>
-        <T raw testID="start-test-label" style={{ textAlign: 'center', fontFamily: RTL?'Vazirmatn-700':'GSans-700', color: c.onAccent, fontSize: 18, lineHeight: 34 }}>{title}</T>
-        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={c.onAccent} size={22} />
+        <T raw testID="start-test-label" style={{ textAlign: 'center', fontFamily: RTL?'Vazirmatn-700':'GSans-700', color: foreground, fontSize: 18, lineHeight: 34 }}>{title}</T>
+        <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={foreground} size={22} />
       </LinearGradient>
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
