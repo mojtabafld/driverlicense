@@ -21,7 +21,7 @@ function Bar() {
   };
   const nav = <View accessibilityRole="tablist" accessibilityLabel={tr('ناوبری')} style={{
     flexDirection:'row',direction,alignItems:'center',
-    ...(c.wide ? {gap:5} : {...c.card,width:'94%',maxWidth:550,height:TAB_BAR_H,padding:5,borderRadius:26,
+    ...(c.wide ? {gap:5} : {...c.card,width:c.inner,maxWidth:550,height:TAB_BAR_H,padding:5,borderRadius:26,
       boxShadow:'0 2px 20px rgba(15,27,51,0.12)'})}}>
     {TABS.map(t=>{
       const active = path===t.href || (t.href!=='/' && path.startsWith(t.href+'/'));

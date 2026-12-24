@@ -21,8 +21,8 @@ export function useStudio() {
   const wide = width >= 900;
   const pad = wide ? 28 : width < 360 ? 12 : 16;
   const top = ins.top + (wide ? TOP_NAV : 0);
-  // A web or iOS dock sits on the screen edge. Keep Android system navigation clear.
-  const dockInset = Platform.OS === 'android' ? ins.bottom : 0;
+  // Float above the edge without stacking another gap on top of Android navigation.
+  const dockInset = Platform.OS === 'android' ? Math.max(12, ins.bottom) : 12;
   const bottom = wide ? ins.bottom : TAB_BAR_H + dockInset;
   const room = height - top - bottom;
   const compact = room < 650;
