@@ -1,9 +1,8 @@
 import { deepAccent, mix, railColor } from '../palette';
 import { m3Scheme, useColors, useIsDark } from '../theme';
 
-// (the pill's room: its 66 points and the small gap under it, pill-bar.tsx)
-export const TAB_BAR_H = 74;
-
+// Height of the controls. useStudio adds the device's bottom inset once.
+export const TAB_BAR_H = 66;
 
 export function luminance(color: string) {
   const rgb = [1, 3, 5].map(i => {

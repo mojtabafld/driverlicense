@@ -371,6 +371,12 @@ for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812
       await page.evaluate(()=>document.fonts.ready);
       const scene = await fits(page,'sign-illustration'), form = await fits(page,'sign-form');
       assert.ok(width >= 900 ? scene.x + scene.width <= form.x+1 : scene.y+scene.height <= form.y+1);
+      const licence = page.getByTestId('sign-illustration').locator('img').first();
+      await licence.waitFor({timeout:5000});
+      await licence.evaluate(img => img.decode());
+      assert.ok(await licence.evaluate(img => img.naturalWidth > 0 && getComputedStyle(img).objectFit === 'contain'));
+      const art = await licence.boundingBox();
+      assert.ok(art.width > 100 && art.height > 80 && art.y >= scene.y-1 && art.y+art.height <= scene.y+scene.height+1);
       await fits(page,'sign-guest');
       await page.getByTestId('sign-email').click();
       await page.getByTestId(ui==='da'?'sign-register':'sign-login').click();
@@ -380,6 +386,36 @@ for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812
     } finally { await ctx.close(); }
   });
 }
+
+async function checkDock(page, inset) {
+  const {height} = page.viewportSize();
+  const dock = page.getByTestId('mobile-nav');
+  const box = await fits(page,'mobile-nav');
+  assert.equal(box.y + box.height, height);
+  assert.notEqual(await dock.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  const tabs = await dock.getByRole('tab').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().bottom));
+  assert.equal(tabs.length, 4);
+  for (const bottom of tabs) assert.ok(bottom <= height-inset && height-inset-bottom < 10, 'extra gap or unsafe tab');
+}
+
+test('Dock reaches the screen edge and keeps controls clear of the gesture area', async () => {
+  const {page,ctx,errors} = await open('/app/','en','dark','slate');
+  try {
+    const session = await ctx.newCDPSession(page);
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
+    await page.setViewportSize({width:440,height:956});
+    await page.reload();
+    await page.getByTestId('home-readiness').waitFor({timeout:15000});
+    await checkDock(page,34);
+    const dock = await fits(page,'mobile-nav');
+    const card = await fits(page,'home-warning');
+    assert.ok(card.y + card.height <= dock.y);
+    await page.getByTestId('nav-exam').click();
+    await page.getByTestId('daily-tests-card').waitFor({timeout:10000});
+    await checkDock(page,34);
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
 
 test('Responsive navigation and dashboard grid across all four tabs', async () => {
   const {page,ctx,errors} = await open('/','en','light');
@@ -416,7 +452,8 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('nav-index').click();
     await page.getByTestId('home-readiness').waitFor({timeout:8000});
     await checkCenteredGauge(page);
-    for (const id of ['home-progress','home-warning','mobile-nav']) await fits(page,id);
+    await checkDock(page,0);
+    for (const id of ['home-progress','home-warning']) await fits(page,id);
     await page.setViewportSize({width:320,height:640});
     await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
     await fits(page,'trend-ten');
