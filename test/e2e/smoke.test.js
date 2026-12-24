@@ -394,23 +394,23 @@ async function checkDock(page) {
   const pill = host.getByRole('tablist');
   const box = await pill.boundingBox();
   assert.ok(box);
-  assert.equal(box.y + box.height, height);
+  assert.equal(height - box.y - box.height, 12);
   assert.equal(box.height, 66);
-  assert.ok(Math.abs(box.width - Math.min(width * 0.94,550)) < 1);
+  assert.ok(Math.abs(box.width - Math.min(width - 2 * (width < 360 ? 12 : 16),550)) < 1);
   assert.ok(Math.abs(box.x + box.width/2 - width/2) < 1);
   assert.equal(await host.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   assert.equal(await pill.evaluate(el => getComputedStyle(el).borderRadius), '26px');
   const tabs = await pill.getByRole('tab').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().bottom));
   assert.equal(tabs.length, 4);
-  for (const bottom of tabs) assert.equal(height-bottom, 6);
+  for (const bottom of tabs) assert.equal(box.y + box.height - bottom, 6);
   return box;
 }
 
-test('The rounded mobile dock stays flush on all tabs with a 34px bottom inset', async () => {
+test('The rounded mobile dock floats 12px above the edge on all tabs with a 34px bottom inset', async () => {
   const {page,ctx,errors} = await open('/app/','en','dark','slate');
   try {
     const session = await ctx.newCDPSession(page);
-    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34}});
     await page.setViewportSize({width:440,height:956});
     await page.reload();
     await page.getByTestId('home-readiness').waitFor({timeout:15000});
@@ -419,6 +419,9 @@ test('The rounded mobile dock stays flush on all tabs with a 34px bottom inset',
     assert.equal(scroll.y + scroll.height, dock.y);
     const card = await fits(page,'home-warning');
     assert.ok(card.y + card.height <= dock.y);
+    const progress = await fits(page,'home-progress');
+    assert.ok(Math.abs(progress.x - dock.x) < 1);
+    assert.ok(Math.abs(progress.width - dock.width) < 1);
     for (const [tab,id] of [['exam','tests-page'],['learn','lessons-page'],['settings','profile-page']]) {
       await page.getByTestId('nav-'+tab).click();
       await page.getByTestId(id).waitFor({timeout:10000});
@@ -467,6 +470,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     for (const id of ['home-progress','home-warning']) await fits(page,id);
     await page.setViewportSize({width:320,height:640});
     await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
+    await checkDock(page);
     await fits(page,'trend-ten');
     await checkCenteredGauge(page);
     await checkCardArt(page,'home');
