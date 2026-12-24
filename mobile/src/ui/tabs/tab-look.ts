@@ -1,7 +1,7 @@
 import { deepAccent, mix, railColor } from '../palette';
 import { m3Scheme, useColors, useIsDark } from '../theme';
 
-// Height of the controls. useStudio adds the device's bottom inset once.
+// Full height of the mobile pill, including its border and padding.
 export const TAB_BAR_H = 66;
 
 export function luminance(color: string) {
