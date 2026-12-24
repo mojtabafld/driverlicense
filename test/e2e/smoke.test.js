@@ -404,3 +404,34 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+async function mockCard(page,name,ids) {
+  await page.evaluate(()=>document.fonts.ready);
+  const boxes=await Promise.all(ids.map(async id => await page.getByTestId(id).boundingBox()));
+  const x = Math.min(...boxes.map(b=>b.x)), y = Math.min(...boxes.map(b=>b.y));
+  const width = Math.max(...boxes.map(b=>b.x+b.width)) - x;
+  const height = Math.max(...boxes.map(b=>b.y+b.height)) - y;
+  const img = await page.screenshot({clip:{x:x-3,y:y-3,width:width+6,height:height+6},type:'png',animations:'disabled'});
+  for(const s of img.toString('base64').match(/.{1,8000}/g)) console.log('VIEW'+name+'_'+s+'~');
+}
+
+test('Preview mock progress chart',async()=>{
+  for (const [ui,scheme,width,height,tag] of [['en','light',390,844,'mobile'],['fa','dark',440,956,'rtl'],['da','light',320,640,'small'],['en','dark',1366,850,'wide']]) {
+    const {page,ctx}=await open(tag==='rtl'?'/app/':'/',ui,scheme);
+    try {
+      await page.setViewportSize({width,height});
+      await page.getByTestId('trend-80-line').waitFor({timeout:20000});
+      await page.evaluate(()=>document.fonts.ready);
+      await page.getByTestId('home-progress').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await mockCard(page,tag,['home-progress']);
+      if(tag==='rtl'||tag==='mobile'){
+        await page.getByTestId('score-7').click();
+        await page.getByTestId('expand-progress').click();
+        await page.getByTestId('close-progress').waitFor({timeout:5000});
+        await page.waitForTimeout(400);
+        await mockCard(page,tag+'full',['home-progress']);
+      }
+    } finally {await ctx.close()}
+  }
+});
