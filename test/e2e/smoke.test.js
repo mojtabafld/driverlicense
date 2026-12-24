@@ -128,24 +128,48 @@ async function checkWebTop(page, scheme) {
   return colors.top;
 }
 
-test('Status area follows the Slate palette, system changes and manual overrides on /app', async () => {
+// Compare the gradient colours independently of the button's dimensions.
+async function startColors(page, scheme) {
+  const button = page.getByTestId('start-test').filter({visible:true});
+  const label = await button.getByTestId('start-test-label').evaluate(el => getComputedStyle(el).color);
+  assert.equal(await button.locator('svg path').first().evaluate(el => getComputedStyle(el).fill), label);
+  if (scheme === 'light') assert.equal(label, 'rgb(255, 255, 255)');
+  const stops = await button.evaluate(el => {
+    const gradient = [...el.querySelectorAll('div')].map(e => getComputedStyle(e).backgroundImage)
+      .find(bg => bg.includes('linear-gradient'));
+    return gradient?.match(/rgb\([^)]+\)/g) ?? [];
+  });
+  assert.equal(stops.length, 2);
+  assert.notEqual(stops[0], stops[1]);
+  return {label, stops};
+}
+
+test('Status area and Start test follow the Slate palette, system changes and manual overrides on /app', async () => {
   const {page,ctx,errors} = await open('/app/', 'en', 'dark', 'slate');
   try {
     await page.setViewportSize({width:440,height:956});
     await page.getByTestId('home-readiness').waitFor({timeout:15000});
     const dark = await checkWebTop(page,'dark');
+    const nightButton = await startColors(page,'dark');
     await page.emulateMedia({colorScheme:'light'});
     const light = await checkWebTop(page,'light');
+    const dayButton = await startColors(page,'light');
+    assert.notDeepEqual(dayButton.stops,nightButton.stops);
     assert.notEqual(light,dark);
     await page.getByTestId('nav-settings').click();
     const profile = page.getByTestId('profile-page');
     await profile.getByText('Dark',{exact:true}).click();
     assert.equal(await checkWebTop(page,'dark'),dark);
+    await page.getByTestId('nav-exam').click();
+    await page.getByTestId('daily-tests-card').waitFor({timeout:10000});
+    assert.deepEqual(await startColors(page,'dark'),nightButton);
+    await page.getByTestId('nav-settings').click();
     await profile.getByText('Light',{exact:true}).click();
     assert.equal(await checkWebTop(page,'light'),light);
     await page.getByTestId('nav-index').click();
     await page.getByTestId('home-readiness').waitFor({timeout:8000});
     assert.equal(await checkWebTop(page,'light'),light);
+    assert.deepEqual(await startColors(page,'light'),dayButton);
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
@@ -260,10 +284,13 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
         const { backgroundColor, borderRadius } = getComputedStyle(el);
         return [backgroundColor, borderRadius];
       });
-      const checkLabel = async () => {
-        if (scheme === 'light') assert.equal(await page.getByTestId('start-test-label').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
+      const homeButton = await startColors(page,scheme);
+      // Violet, emerald and coral each have a different dominant colour channel.
+      const dominant = color => {
+        const channels = color.match(/\d+/g).map(Number);
+        return channels.indexOf(Math.max(...channels));
       };
-      await checkLabel();
+      for (const stop of homeButton.stops) assert.equal(dominant(stop),dominant(rgb));
       const panel = await surface('home-progress'), tile = await surface('home-warning');
       const checkTile = async id => {
         assert.equal((await surface(id))[1], '24px');
@@ -281,7 +308,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.goto(B + '/exam');
       await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
       await checkWebTop(page,scheme);
-      await checkLabel();
+      assert.deepEqual(await startColors(page,scheme),homeButton);
       await checkCardArt(page,'exam');
       assert.deepEqual(await paths(page.getByTestId('exam-art-warning')),warning);
       assert.notDeepEqual(await paths(page.getByTestId('exam-art-clock')),warning);
@@ -362,6 +389,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('score-9').waitFor({timeout:10000});
     await checkWebTop(page,'light');
     await checkCenteredGauge(page);
+    const wideButton = await startColors(page,'light');
     await checkCardArt(page,'home');
     await checkProgressScale(page,7,'en');
     const book = await paths(page.getByTestId('home-art-learn'));
@@ -373,7 +401,10 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
       await page.getByTestId('nav-'+tab).click();
       await page.getByTestId(id).waitFor({timeout:10000});
       await fits(page,id);
-      if (tab === 'exam') await checkCardArt(page,'exam');
+      if (tab === 'exam') {
+        await checkCardArt(page,'exam');
+        assert.deepEqual(await startColors(page,'light'),wideButton);
+      }
       if (tab === 'learn') {
         const lesson = page.getByTestId('course-resume').locator('svg').first();
         assert.deepEqual(await paths(lesson),book);
