@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View, type TextStyle } from 'react-native';
 
-import Svg, { Line } from 'react-native-svg';
 import type { Attempt } from '@/lib/bank';
 import { RTL, t, tr } from '@/lib/i18n';
 import { faNum, fmtDate, pctOf, scoreOf } from '@/lib/logic';
@@ -52,22 +51,10 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const barH = Math.max(20, h - DATE_H - SCORE_H);
   const colW = w / Math.max(1, n);
   const barW = Math.min(width>480?32:22, colW * 0.72);
-  // Only the fill and guides use this height. Text and dates sit outside the plot.
+  // The bars and pass line share the same scale. Scores and dates sit outside the plot.
   const heightOf = (v: number) => barH * v;
-  const yOf = (v: number) => SCORE_H + barH - heightOf(v);
+  const passY = SCORE_H + barH - heightOf(PASS);
   const showScores = colW >= 23;
-  const guide = (level: number) => {
-    const pass = level === PASS;
-    return <View pointerEvents="none" testID={'trend-'+level*100} style={{ position:'absolute', top:yOf(level)-8,
-      left:-gutter, width, height:16, flexDirection:'row', alignItems:'center', direction:'ltr' }}>
-      <T raw numberOfLines={1} style={{width:gutter, fontSize:11, lineHeight:16, fontWeight:pass?'700':'500',
-        color:pass?c.link:c.muted, textAlign:'center', paddingRight:4}}>{pctStr(level)}</T>
-      {pass ? <Svg width={w} height={16}>
-        <Line x1={1} x2={w} y1={8} y2={8} stroke={text} strokeOpacity={0.78}
-          strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
-      </Svg> : <View style={{width:w, height:1, backgroundColor:rgba(text,0.12)}}/>}
-    </View>;
-  };
   // (a label under every bar while they fit, else every few)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 22))));
 
@@ -134,7 +121,12 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
         accessibilityRole="image" accessibilityLabel={tr('نمودار پیشرفت')}>
         {w > 0 && h > 0 && n ? (
           <View style={{ position: 'absolute', top: 0, left: gutter, width: w, height: h, direction: 'ltr' } as any}>
-            {barH >= 46 && guide(0.5)}
+            <View pointerEvents="none" testID="trend-80" style={{position:'absolute', top:passY-8,
+              left:-gutter, width, height:16, flexDirection:'row', alignItems:'center', direction:'ltr'}}>
+              <T raw numberOfLines={1} style={{width:gutter, fontSize:11, lineHeight:16, fontWeight:'500',
+                color:c.muted, textAlign:'center', paddingRight:4}}>{pctStr(PASS)}</T>
+              <View testID="trend-80-line" style={{width:w, height:1, backgroundColor:rgba(text,0.12)}}/>
+            </View>
             {shown.map((a, i) => {
               const sel = picked && i === at, near = picked && Math.abs(i - at) === 1;
               const value = scores[i], label = pctStr(value);
@@ -161,8 +153,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
                 </Pressable>
               );
             })}
-            {guide(PASS)}
-            {/* Dense ranges have room for just the selected score. Keep it clear of both guides. */}
+            {/* Dense ranges have room for just the selected score. */}
             {!showScores && <View pointerEvents="none" style={{position:'absolute', top:0,
               left:Math.max(0, Math.min(w-50, (at+0.5)*colW-25)), width:50, alignItems:'center'}}>
               <T raw testID={`trend-score-${at}`} numberOfLines={1} style={{fontSize:12, lineHeight:22, fontFamily:bold,
