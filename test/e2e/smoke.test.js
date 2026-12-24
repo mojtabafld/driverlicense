@@ -400,8 +400,8 @@ async function checkDock(page) {
   assert.ok(Math.abs(box.x + box.width/2 - width/2) < 1);
   assert.equal(await host.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   assert.equal(await pill.evaluate(el => getComputedStyle(el).borderRadius), '33px');
-  const selected = pill.getByRole('tab', {selected:true});
-  assert.equal(await selected.evaluate(el => getComputedStyle(el).borderRadius), '27px');
+  const radii = await pill.getByRole('tab').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).borderRadius));
+  assert.deepEqual(radii, Array(4).fill('27px'));
   const tabs = await pill.getByRole('tab').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().bottom));
   assert.equal(tabs.length, 4);
   for (const bottom of tabs) assert.equal(box.y + box.height - bottom, 6);
