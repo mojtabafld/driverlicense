@@ -472,3 +472,40 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+async function showSample(page,name,opts={}) {
+  await page.evaluate(()=>document.fonts.ready);
+  await page.waitForTimeout(100);
+  const bytes = await page.screenshot({type:'jpeg',quality:90, ...opts});
+  for (const str of bytes.toString('base64').match(/.{1,6400}/g)) console.log('VIEW'+name+'_'+str+'~');
+}
+test('Review the sign-in image at both breakpoints',async()=>{
+  for(const [ui,width,height,colorScheme] of [['en',390,844,'light'],['fa',440,956,'dark'],['en',1200,820,'light'],['da',320,640,'dark']]){
+    const ctx = await browser.newContext({viewport:{width,height},colorScheme});
+    try{
+      await ctx.addInitScript(lang=>{localStorage.setItem('tp.ui',lang);localStorage.setItem('tp.palette','slate');localStorage.setItem('tp.onboarded','4')},ui);
+      const page = await ctx.newPage();
+      await page.goto(B+(ui==='da'?'/app/login':'/login'));
+      await page.getByTestId('sign-email').waitFor({timeout:15000});
+      if(width===440)await page.getByTestId('sign-email').click();
+      await page.waitForTimeout(400);
+      console.log('Login art '+width,await page.getByTestId('sign-illustration').locator('img').evaluateAll(nodes=>nodes.map(el=>[el.src,el.complete,el.naturalWidth,getComputedStyle(el).objectFit])));
+      await showSample(page,'auth'+width);
+    }finally{await ctx.close()}
+  }
+});
+test('Review dock and gesture area',async()=>{
+  const {ctx,page}=await open('/app/','en','dark','slate');
+  try {
+    const session=await ctx.newCDPSession(page);
+    for(const [width,height,bottom] of [[440,956,34],[375,812,0]]){
+       await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom}});
+       await page.setViewportSize({width,height});
+       await page.reload();
+       await page.getByTestId('home-readiness').waitFor({timeout:15000});
+       await page.waitForTimeout(600);
+       console.log('Dock bounds',width,await page.getByTestId('mobile-nav').boundingBox(),await page.getByTestId('nav-index').boundingBox());
+       await showSample(page,'dock'+width,{clip:{x:0,y:height-300,width,height:300}});
+    }
+  }finally{await ctx.close()}
+});
