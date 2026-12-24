@@ -407,14 +407,17 @@ async function checkDock(page) {
 }
 
 test('The rounded mobile dock floats 12px above the edge on all tabs with a 34px bottom inset', async () => {
-  const {page,ctx,errors} = await open('/app/','en','dark','slate');
+  const {page,ctx,errors} = await open('/app/','en','light','slate');
   try {
     const session = await ctx.newCDPSession(page);
     await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:62,bottom:34}});
     await page.setViewportSize({width:440,height:956});
     await page.reload();
     await page.getByTestId('home-readiness').waitFor({timeout:15000});
+    await page.evaluate(()=>document.fonts.ready);
     const dock = await checkDock(page);
+    const snap = await page.screenshot({clip:{x:0,y:714,width:440,height:242},type:'jpeg',quality:90});
+    console.log("DOCKPIC"+snap.toString("base64")+"~");
     const scroll = await fits(page,'main-page-scroll');
     assert.equal(scroll.y + scroll.height, dock.y);
     const card = await fits(page,'home-warning');
