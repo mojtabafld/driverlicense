@@ -401,3 +401,32 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
 });
+
+async function mockCard(page,name,ids) {
+  await page.evaluate(()=>document.fonts.ready);
+  const boxes=await Promise.all(ids.map(async id => await page.getByTestId(id).boundingBox()));
+  const x = Math.min(...boxes.map(b=>b.x)), y = Math.min(...boxes.map(b=>b.y));
+  const width = Math.max(...boxes.map(b=>b.x+b.width)) - x;
+  const height = Math.max(...boxes.map(b=>b.y+b.height)) - y;
+  const img = await page.screenshot({clip:{x:x-3,y:y-3,width:width+6,height:height+6},type:'png',animations:'disabled'});
+  for(const s of img.toString('base64').match(/.{1,8000}/g)) console.log('VIEW'+name+'_'+s+'~');
+}
+
+test('Preview mock exam artwork',async()=>{
+  for (const [ui,scheme,width,height,tag] of [['en','light',390,844,'mobile'],['fa','dark',440,956,'rtl'],['da','light',320,640,'small'],['en','light',1366,850,'wide'],['en','dark',375,812,'copy']]) {
+    const {page,ctx}=await open(tag==='copy'?'/app/exam':'/exam',ui,scheme);
+    try {
+      await page.setViewportSize({width,height});
+      await page.getByTestId('exam-art-warning').waitFor({timeout:20000});
+      await page.evaluate(()=>document.fonts.ready);
+      await page.waitForTimeout(500);
+      const bottom = await page.getByTestId('exam-warning').boundingBox();
+      const nav = await page.getByRole('tablist').boundingBox();
+      console.log("MEASURE",tag,JSON.stringify({bottom,nav}));
+      await page.getByTestId('exam-warning').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await page.waitForTimeout(300);
+      await mockCard(page,tag,['exam-clock','exam-warning']);
+      await checkCardArt(page,'exam');
+    } finally {await ctx.close()}
+  }
+});
