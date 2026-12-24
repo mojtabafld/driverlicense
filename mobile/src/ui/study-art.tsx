@@ -1,6 +1,6 @@
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-// The home shortcuts share the course book's colours and proportions.
+// The home and test shortcuts share the course book's colours and proportions.
 export function StudyArt({name,size,upright=false}:{name:'learn'|'warning'|'clock';size:number;upright?:boolean}) {
   return <Svg width={size} height={size} viewBox="0 0 96 96">
     <Ellipse cx={48} cy={84} rx={32} ry={5} fill="#213355" opacity={0.13}/>
@@ -31,10 +31,17 @@ export function StudyArt({name,size,upright=false}:{name:'learn'|'warning'|'cloc
       <Path d="M65 58V65" stroke="#25314d" strokeWidth={4.5} strokeLinecap="round"/>
       <Circle cx={65} cy={71} r={2.4} fill="#25314d"/>
     </G>:<G>
-      <Circle cx={51} cy={49} r={37} fill="#2458ab"/><Circle cx={46} cy={45} r={37} fill="#5788f9"/>
-      <Circle cx={46} cy={45} r={29} fill="#fffdf5"/>
-      <Path d="M46 23V45L62 53" fill="none" stroke="#2d375d" strokeWidth={5} strokeLinecap="round"/>
-      <Circle cx={46} cy={45} r={5} fill="#ff8658"/>
+      <Circle cx={50} cy={49} r={37} fill="#214aa9"/>
+      <Circle cx={50} cy={45} r={37} fill="#4879f2"/>
+      <Circle cx={50} cy={45} r={29} fill="#fffdf7"/>
+      <G fill="none" strokeLinecap="round">
+        <Path d="M50 22V25M73 45H70M50 68V65M27 45H30" stroke="#b6c8de" strokeWidth={4}/>
+        <Path d="M50 32V45L64 53" stroke="#25314d" strokeWidth={5} strokeLinejoin="round"/>
+        <Path d="M54 12.25A33 33 0 0 0 17.5 39" stroke="#f69747" strokeWidth={9}/>
+      </G>
+      <Circle cx={50} cy={45} r={5} fill="#f69747"/>
+      <Path d="M7 38H27L17 50Z" fill="#c65334" stroke="#c65334" strokeWidth={3} strokeLinejoin="round"/>
+      <Path d="M7 35H27L17 47Z" fill="#f69747" stroke="#f69747" strokeWidth={3} strokeLinejoin="round"/>
     </G>}
   </Svg>;
 }
