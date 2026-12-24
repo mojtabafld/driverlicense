@@ -500,7 +500,7 @@ test('Review the painted pill and tab position',async()=>{
       for(const [width,height,top,bottom] of sizes){
         await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom}});
         await page.setViewportSize({width,height});
-        await page.reload();
+        await page.goto(B+url);
         await page.getByTestId('home-readiness').waitFor({timeout:15000});
         await page.waitForTimeout(500);
         const info=await page.getByTestId('mobile-nav').evaluate(el=>{
@@ -512,12 +512,12 @@ test('Review the painted pill and tab position',async()=>{
         console.log('PILL'+[width,height,top,bottom].join('-'),JSON.stringify(info));
         const cut=width===440 && bottom===34 ? height : 250;
         await showSample(page,'nav'+width+'b'+bottom,{clip:{x:0,y:height-cut,width,height:cut}});
-        if(width===440&&bottom===34){
+        if((width===440||width===375)&&bottom===34){
           for(const [tab,id] of [['exam','tests-page'],['learn','lessons-page'],['settings','profile-page']]) {
             await page.getByTestId('nav-'+tab).click();await page.getByTestId(id).waitFor({timeout:10000});
             await page.waitForTimeout(250);
             await page.getByTestId(id).getByTestId('main-page-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
-            await showSample(page,tab,{clip:{x:0,y:height-220,width,height:220}});
+            await showSample(page,tab+width,{clip:{x:0,y:height-220,width,height:220}});
           }
         }
       }
