@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { webkit } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PORT = 3980 + Math.floor(Math.random() * 9);
@@ -29,7 +29,7 @@ before(async () => {
     if (!up) await new Promise(r => setTimeout(r, 500));
   }
   if (!up) throw new Error(`the server did not start:\n${log}`);
-  browser = await chromium.launch();
+  browser = await webkit.launch();
 });
 after(async () => {
   if (browser) await browser.close();
@@ -49,7 +49,7 @@ async function createGuest() {
 let dashboardGuest;
 async function open(pathname, ui = 'fa', scheme, palette = scheme && ({en:'violet',fa:'emerald',da:'coral'})[ui]) {
   const token = scheme ? await (dashboardGuest ??= createGuest()) : await createGuest();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ isMobile: true, deviceScaleFactor:3, hasTouch:true, viewport:{ width:440, height:956 } });
   await ctx.addInitScript(([t, u, palette]) => {
     if (palette) localStorage.setItem('tp.palette', palette);
     localStorage.setItem('tp.onboarded', '4'); localStorage.setItem('tp_token', t); localStorage.setItem('tp.ui', u);
@@ -125,6 +125,7 @@ async function checkWebTop(page, scheme) {
   }, wide);
   assert.notEqual(colors.top, 'rgba(0, 0, 0, 0)');
   for (const key of ['html','body','theme']) assert.equal(colors[key], colors.top, JSON.stringify(colors));
+  console.log('WEBTOP',scheme,JSON.stringify(colors));
   return colors.top;
 }
 
@@ -372,4 +373,28 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await checkHalfScore(page,9,'en');
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
+});
+
+for(const [ui,palette] of [['fa','emerald'],['en','slate']]) test('Mobile colours '+ui, async()=>{
+  const {page,ctx,errors}=await open('/',ui,'dark',palette);
+  try {
+    await page.getByTestId('home-readiness').waitFor({timeout:15000});
+    const top=await checkWebTop(page,'dark');
+    assert.equal(await page.locator('meta[name=apple-mobile-web-app-status-bar-style]').getAttribute('content'),'black-translucent');
+    assert.ok((await page.locator('meta[name=viewport]').getAttribute('content')).includes('viewport-fit=cover'));
+    await page.getByTestId('nav-exam').click();
+    await page.getByTestId('daily-tests-card').waitFor({timeout:12000});
+    assert.equal(await checkWebTop(page,'dark'),top);
+    await page.getByTestId('nav-learn').click();
+    await page.getByTestId('lessons-page').waitFor({timeout:12000});
+    assert.equal(await checkWebTop(page,'dark'),top);
+    await page.getByTestId('nav-index').click();
+    await page.getByTestId('home-readiness').waitFor({timeout:12000});
+    await page.getByTestId('home-warning').click();
+    await page.waitForURL(/\/mistakes/,{timeout:10000});
+    await page.goBack();
+    await page.getByTestId('home-readiness').waitFor({timeout:12000});
+    assert.equal(await checkWebTop(page,'dark'),top);
+    assert.deepEqual(errors,[]);
+  } finally {await ctx.close()}
 });
