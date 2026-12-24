@@ -21,7 +21,7 @@ function Bar() {
   };
   const nav = <View accessibilityRole="tablist" accessibilityLabel={tr('ناوبری')} style={{
     flexDirection:'row',direction,alignItems:'center',
-    ...(c.wide ? {gap:5} : {...c.card,width:c.inner,maxWidth:550,height:TAB_BAR_H,padding:5,borderRadius:26,
+    ...(c.wide ? {gap:5} : {...c.card,width:c.inner,maxWidth:550,height:TAB_BAR_H,padding:5,borderRadius:TAB_BAR_H/2,
       boxShadow:'0 2px 20px rgba(15,27,51,0.12)'})}}>
     {TABS.map(t=>{
       const active = path===t.href || (t.href!=='/' && path.startsWith(t.href+'/'));
@@ -31,7 +31,7 @@ function Bar() {
         onPress={()=>{tap(); if(!active) router.navigate(t.href);}}
         style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
           ...(c.wide?{paddingHorizontal:17,height:44}:{flex:1,height:54}),flexDirection:c.wide?'row':'column',
-          alignItems:'center',justifyContent:'center',gap:c.wide?8:2,borderRadius:20,
+          alignItems:'center',justifyContent:'center',gap:c.wide?8:2,borderRadius:c.wide?20:27,
           backgroundColor:active?c.tile:hovered?c.canvas:'transparent',opacity:pressed?0.65:1})}>
         <NordicIcon name={t.name} active={active} size={c.wide?20:22} color={color} />
         <T raw numberOfLines={1} adjustsFontSizeToFit style={{fontFamily:medium,fontSize:c.wide?15:12,lineHeight:18,color}}>{labels[t.name]}</T>

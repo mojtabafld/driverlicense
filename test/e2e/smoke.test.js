@@ -394,19 +394,21 @@ async function checkDock(page) {
   const pill = host.getByRole('tablist');
   const box = await pill.boundingBox();
   assert.ok(box);
-  assert.equal(height - box.y - box.height, 12);
+  assert.equal(height - box.y - box.height, 18);
   assert.equal(box.height, 66);
   assert.ok(Math.abs(box.width - Math.min(width - 2 * (width < 360 ? 12 : 16),550)) < 1);
   assert.ok(Math.abs(box.x + box.width/2 - width/2) < 1);
   assert.equal(await host.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-  assert.equal(await pill.evaluate(el => getComputedStyle(el).borderRadius), '26px');
+  assert.equal(await pill.evaluate(el => getComputedStyle(el).borderRadius), '33px');
+  const radii = await pill.getByRole('tab').evaluateAll(nodes => nodes.map(n => getComputedStyle(n).borderRadius));
+  assert.deepEqual(radii, Array(4).fill('27px'));
   const tabs = await pill.getByRole('tab').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().bottom));
   assert.equal(tabs.length, 4);
   for (const bottom of tabs) assert.equal(box.y + box.height - bottom, 6);
   return box;
 }
 
-test('The rounded mobile dock floats 12px above the edge on all tabs with a 34px bottom inset', async () => {
+test('The rounded mobile dock floats 18px above the edge on all tabs with a 34px bottom inset', async () => {
   const {page,ctx,errors} = await open('/app/','en','dark','slate');
   try {
     const session = await ctx.newCDPSession(page);
