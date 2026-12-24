@@ -8,6 +8,7 @@ import { faNum, SIZES } from '@/lib/logic';
 import { T, tap } from './kit';
 import { CardWash } from './service-carousel';
 import { Icon } from './icon';
+import { StudyArt } from './study-art';
 import { mix, rgba } from './palette';
 import { luminance, textOn } from './tabs/tab-look';
 import { useColors, useIsDark } from './theme';
@@ -119,7 +120,9 @@ export function NordicAction({prefix="home",name,label,count,onPress,compact}:{p
         <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
       </View>
       <View testID={prefix+'-art-'+name} style={{zIndex:1}}>
-        <NordicIcon name={name} color={ink} size={wide?54:short?36:44}/>
+        {prefix === 'home'
+          ? <StudyArt name={name} upright size={wide ? 82 : short ? 48 : 62}/>
+          : <NordicIcon name={name} color={ink} size={wide?54:short?36:44}/>}
       </View>
       <View style={{alignItems:wide?'flex-start':'center',gap:short?2:6,...(wide?{flex:1,paddingEnd:10}:null)}}>
         <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:wide?undefined:'center',fontFamily:font,
