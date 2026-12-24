@@ -150,13 +150,28 @@ test('Status area follows the Slate palette, system changes and manual overrides
   } finally { await ctx.close(); }
 });
 
-async function checkActionIcon(page, id) {
+async function checkExamIcon(page, id) {
   const icon = page.getByTestId(id);
   assert.equal(await icon.evaluate(el => getComputedStyle(el).zIndex), '1');
   const svg = icon.locator('svg');
   assert.equal(await svg.getAttribute('fill'), 'none');
   assert.equal(await svg.locator('[transform], ellipse, linearGradient, filter').count(), 0);
   assert.equal(await svg.evaluate(el => getComputedStyle(el).transform), 'none');
+}
+
+async function checkHomeArt(page) {
+  for (const name of ['learn','warning']) {
+    const icon = page.getByTestId('home-art-'+name);
+    assert.equal(await icon.evaluate(el => getComputedStyle(el).zIndex),'1');
+    const svg = icon.locator('svg');
+    assert.equal(await svg.getAttribute('viewBox'),'0 0 96 96');
+    assert.equal(await svg.locator('[transform]').count(),0);
+    assert.ok(await svg.locator('rect').count() >= 2);
+    const box = await svg.boundingBox(), card = await fits(page,'home-'+name);
+    assert.ok(box && box.width === box.height && box.width >= 44);
+    assert.ok(box.x >= card.x && box.x + box.width <= card.x + card.width);
+    assert.ok(box.y >= card.y && box.y + box.height <= card.y + card.height);
+  }
 }
 
 // The 10/20 fixture must meet the midpoint, 30 percentage points below the pass mark,
@@ -192,7 +207,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.getByTestId('home-count-learn').filter({ hasText: expected }).waitFor({timeout:5000});
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
       await checkCenteredGauge(page);
-      for (const id of ['home-art-learn','home-art-warning']) await checkActionIcon(page,id);
+      await checkHomeArt(page);
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
       assert.ok(tiles.y + tiles.height <= bar.y+1, JSON.stringify({tiles, bar}));
@@ -269,7 +284,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
       await checkWebTop(page,scheme);
       await checkLabel();
-      for (const id of ['exam-art-clock','exam-art-warning']) await checkActionIcon(page,id);
+      for (const id of ['exam-art-clock','exam-art-warning']) await checkExamIcon(page,id);
       for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
       for (const id of ['exam-clock','exam-warning']) assert.deepEqual(await surface(id), tile);
       assert.deepEqual(await checkTile('exam-clock'), blue);
@@ -344,13 +359,22 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('score-9').waitFor({timeout:10000});
     await checkWebTop(page,'light');
     await checkCenteredGauge(page);
+    await checkHomeArt(page);
     await checkHalfScore(page,7,'en');
+    const paths = svg => svg.locator('path').evaluateAll(nodes => nodes.map(n => n.getAttribute('d')));
+    const book = await paths(page.getByTestId('home-art-learn'));
+    assert.ok(book.length > 0);
+    assert.notDeepEqual(await paths(page.getByTestId('home-art-warning')),book);
     const chart = await fits(page,'home-progress'), learn = await fits(page,'home-learn');
     assert.ok(learn.x >= chart.x+chart.width-1);
     for (const [tab, id] of [['exam','daily-tests-card'],['learn','course-resume'],['settings','settings-profile']]) {
       await page.getByTestId('nav-'+tab).click();
       await page.getByTestId(id).waitFor({timeout:10000});
       await fits(page,id);
+      if (tab === 'learn') {
+        const lesson = page.getByTestId('course-resume').locator('svg').first();
+        assert.deepEqual(await paths(lesson),book);
+      }
     }
     await page.setViewportSize({width:360,height:720});
     await page.getByTestId('mobile-nav').waitFor({timeout:5000});
@@ -363,6 +387,7 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
     await page.getByTestId('home-warning').scrollIntoViewIfNeeded();
     await fits(page,'trend-ten');
     await checkCenteredGauge(page);
+    await checkHomeArt(page);
     await fits(page,'home-warning');
     await checkHalfScore(page,7,'en');
     await page.getByTestId('trend-month').click();
