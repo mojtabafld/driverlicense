@@ -61,8 +61,9 @@ async function open(pathname, ui = 'fa', scheme, palette = scheme && ({en:'viole
     await ctx.route('**/api/me', async route => {
       const response = await route.fetch();
       const json = await response.json();
-      // Match the account locale to the isolated browser, just as on a returning visit.
-      json.settings = { ...json.settings, ui, palette, langChosen: true };
+      // Start each fixture in system mode. A previous test may have saved a manual
+      // override on the shared guest, even though browser storage is isolated.
+      json.settings = { ...json.settings, ui, palette, mode: 'system', langChosen: true };
       const results = [[4,25],[9,25],[25,25],[8,10],[4,5],[12,15],[16,20],[0,5],[14,15],[10,20],[20,25],[22,25]];
       json.attempts = results.map(([right, total], i) => {
         const score = ui === 'da' ? Math.min(right, Math.floor(total * 0.72)) : right;
