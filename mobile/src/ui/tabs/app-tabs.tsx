@@ -21,7 +21,8 @@ function Bar() {
   };
   const nav = <View accessibilityRole="tablist" accessibilityLabel={tr('ناوبری')} style={{
     flexDirection:'row',direction,alignItems:'center',
-    ...(c.wide ? {gap:5} : {width:'94%',maxWidth:550,paddingHorizontal:6})}}>
+    ...(c.wide ? {gap:5} : {...c.card,width:'94%',maxWidth:550,height:TAB_BAR_H,padding:5,borderRadius:26,
+      boxShadow:'0 2px 20px rgba(15,27,51,0.12)'})}}>
     {TABS.map(t=>{
       const active = path===t.href || (t.href!=='/' && path.startsWith(t.href+'/'));
       const color = active ? c.link : c.muted;
@@ -47,13 +48,7 @@ function Bar() {
       </View>
     </View>
   ) : (
-    // Paint the dock to the bottom edge. Only the controls stay above the gesture area.
-    <View testID="mobile-nav" style={{position:'absolute',bottom:0,left:0,right:0,
-      height:c.bottom,paddingBottom:c.ins.bottom,alignItems:'center',justifyContent:'center',
-      backgroundColor:c.panel,borderTopWidth:1,borderTopColor:c.hair,borderTopLeftRadius:26,borderTopRightRadius:26,
-      boxShadow:'0 -2px 20px rgba(15,27,51,0.10)'}}>
-      {nav}
-    </View>
+    <View testID="mobile-nav" pointerEvents="box-none" style={{position:'absolute',bottom:c.dockInset,left:0,right:0,alignItems:'center'}}>{nav}</View>
   );
 }
 

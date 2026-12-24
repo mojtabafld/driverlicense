@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { RTL } from '@/lib/i18n';
@@ -21,7 +21,9 @@ export function useStudio() {
   const wide = width >= 900;
   const pad = wide ? 28 : width < 360 ? 12 : 16;
   const top = ins.top + (wide ? TOP_NAV : 0);
-  const bottom = ins.bottom + (wide ? 0 : TAB_BAR_H);
+  // A web or iOS dock sits on the screen edge. Keep Android system navigation clear.
+  const dockInset = Platform.OS === 'android' ? ins.bottom : 0;
+  const bottom = wide ? ins.bottom : TAB_BAR_H + dockInset;
   const room = height - top - bottom;
   const compact = room < 650;
   const maxWidth = wide ? MAX_PAGE : 640;
@@ -30,7 +32,7 @@ export function useStudio() {
   const card = {backgroundColor:n.panel, borderRadius:20, borderWidth:1, borderColor:hair,
     boxShadow: n.dark ? '0 6px 18px rgba(0,0,0,0.12)' : '0 4px 16px rgba(39,53,81,0.045)'};
   const frame = {width:'100%', maxWidth, alignSelf:'center', paddingHorizontal:pad} as const;
-  return {...n, width, height, ins, wide, compact, pad, frame, room, top, bottom, canvas, hair, card,
+  return {...n, width, height, ins, wide, compact, pad, frame, room, top, bottom, dockInset, canvas, hair, card,
     inner:Math.min(width,maxWidth)-pad*2, muted:theme.muted, gap:wide ? 20 : compact ? 10 : 14};
 }
 
