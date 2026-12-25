@@ -305,10 +305,15 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
         return gradients;
       };
       const mistakes = await page.getByTestId('home-count-warning').innerText();
-      const blue = await checkTile('home-learn'), purple = await checkTile('home-warning');
-      assert.notDeepEqual(blue, purple);
+      const blue = await checkTile('home-learn'), green = await checkTile('home-warning');
+      assert.notDeepEqual(blue, green);
       await page.getByTestId('home-warning').click();
       await page.waitForURL(/\/mistakes/);
+      await page.goto(B + '/learn');
+      await page.getByTestId('guide-003').waitFor({timeout:15000});
+      assert.deepEqual(await checkTile('guide-003'), green);
+      const purple = await checkTile('guide-002');
+      assert.notDeepEqual(purple, green);
       await page.goto(B + '/exam');
       await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
       await checkWebTop(page,scheme);
