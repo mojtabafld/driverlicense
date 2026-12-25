@@ -369,6 +369,10 @@ for (const [ui, width, height, scheme] of [['en',1366,850,'light'],['fa',375,812
       await page.goto(B + (ui === 'da' ? '/app/login' : '/login'));
       await page.getByTestId('sign-email').waitFor({timeout:15000});
       await page.evaluate(()=>document.fonts.ready);
+      const panel = await fits(page,'sign-layout'), title = await fits(page,'welcome-title');
+      assert.ok(Math.abs(panel.y)<1 && panel.height>=height-1 && Math.abs(panel.width-width)<1);
+      assert.equal(await page.getByTestId('welcome-title').evaluate(el=>getComputedStyle(el).textAlign),'center');
+      if (width<900) assert.ok(Math.abs(title.x+title.width/2-width/2)<1);
       const scene = await fits(page,'sign-illustration'), form = await fits(page,'sign-form');
       assert.ok(width >= 900 ? scene.x + scene.width <= form.x+1 : scene.y+scene.height <= form.y+1);
       const licence = page.getByTestId('sign-illustration').locator('img').first();
