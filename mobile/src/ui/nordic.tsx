@@ -6,9 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { RTL, UI_LANG, tr } from '@/lib/i18n';
 import { faNum, SIZES } from '@/lib/logic';
 import { T, tap } from './kit';
-import { CardWash } from './service-carousel';
 import { Icon } from './icon';
-import { StudyArt } from './study-art';
 import { mix, rgba } from './palette';
 import { luminance, textOn } from './tabs/tab-look';
 import { useColors, useIsDark } from './theme';
@@ -111,35 +109,44 @@ export function NordicIcon({ name, color, size=26, active=false }: { name:string
   </Svg>;
 }
 
-export function NordicAction({prefix="home",name,label,count,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
+export function NordicAction({prefix="home",name,label,count,total,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count:number;total?:number;onPress:()=>void;compact:boolean}) {
   const c = useNordic();
-  const wide = useWindowDimensions().width >= 900;
-  const homeMistakes = prefix === 'home' && name === 'warning';
-  const hue = homeMistakes ? 'green' : name === 'warning' ? 'purple' : 'blue';
-  const ink = c.dark ? '#ffffff' : c.ink;
-  const short = compact && !wide;
+  const {width} = useWindowDimensions();
+  const wide = width >= 900;
   const font = RTL?'Vazirmatn-700':'GSans-700';
+  const lesson = name === 'learn';
+  const color = name !== 'warning' ? (c.dark?'#80baff':'#0769da') : (c.dark?'#64dfb0':'#008356');
+  const badge = mix(c.panel,color,c.dark ? .18 : .12);
+  const small = !wide && (compact || width < 360);
+  const size = small ? 32 : 40;
+  const progress = total ? Math.min(1,count/total) : 0;
   return (
-    <Pressable accessibilityRole="button" testID={prefix+'-'+name} onPress={()=>{tap();onPress();}}
+    <Pressable testID={prefix+'-'+name} accessibilityRole="button" onPress={()=>{tap();onPress();}}
       style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
-        flex:1,minWidth:0,borderRadius:24,overflow:'hidden',alignItems:'center',
-        justifyContent:wide?'flex-start':'center',opacity:pressed?.85:1,backgroundColor:c.panel,
-        flexDirection:wide?'row':'column',paddingVertical:short?8:12,paddingHorizontal:wide?22:8,
-        gap:wide?18:4,transform:[{scale:pressed?.98:1},{translateY:hovered&&!pressed?-2:0}],
+        flex:1,minWidth:0,justifyContent:'space-between',gap:small?3:5,
+        backgroundColor:pressed?badge:c.panel,borderWidth:1,borderColor:hovered?color:mix(c.panel,c.ink,c.dark ? .21 : .16),
+        borderRadius:20,paddingHorizontal:small?11:wide?18:14,paddingVertical:small||wide?9:12,
+        transform:[{scale:pressed ? .98 : 1}],
       })}>
-      <CardWash tone={hue}/>
-      {!homeMistakes && <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,.065)}}/>}
-      <View style={{position:'absolute',end:wide?18:11,top:wide?18:11,opacity:.65}}>
-        <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
+      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start'}}>
+        <View testID={prefix+'-art-'+name} style={{width:size,height:size,borderRadius:size*.29,
+          alignItems:'center',justifyContent:'center',backgroundColor:badge}}>
+          <NordicIcon name={name} color={color} size={small?21:25}/>
+        </View>
+        <Icon name="arrowUpRight" size={small?17:20} color={color}/>
       </View>
-      <View testID={prefix+'-art-'+name} style={{zIndex:1}}>
-        <StudyArt name={name} upright size={wide ? 82 : short ? 48 : 62}/>
+      <View style={{gap:small?0:2}}>
+        <View style={{flexDirection:'row',direction:'ltr',alignSelf:'flex-start',alignItems:'baseline',gap:5}}>
+          <T raw testID={prefix+'-count-'+name} style={{fontFamily:font,fontSize:small?26:32,lineHeight:small?30:37,color:c.ink}}>{faNum(count)}</T>
+          {lesson && !!total && <T raw testID="home-lesson-total" style={{fontFamily:font,fontSize:small?16:19,lineHeight:23,
+            writingDirection:'ltr',color:mix(c.ink,c.panel,.35)}}>{'/ '+faNum(total)}</T>}
+        </View>
+        <T raw numberOfLines={2} adjustsFontSizeToFit style={{fontFamily:font,fontSize:small?13:wide?17:15,
+          lineHeight:small?18:21,color:c.ink}}>{label}</T>
       </View>
-      <View style={{alignItems:wide?'flex-start':'center',gap:short?2:6,...(wide?{flex:1,paddingEnd:10}:null)}}>
-        <T raw numberOfLines={2} adjustsFontSizeToFit style={{textAlign:wide?undefined:'center',fontFamily:font,
-          fontSize:wide?19:short?14:15,color:ink,lineHeight:wide?26:20}}>{label}</T>
-        {count != null && <View style={{paddingHorizontal:14,borderRadius:16,backgroundColor:c.panel}}>
-          <T raw testID={prefix+'-count-'+name} style={{color:c.link,fontSize:wide?17:14,fontFamily:font,lineHeight:wide?27:21}}>{faNum(count)}</T>
+      <View style={{height:small?5:6,marginTop:small?2:4}}>
+        {lesson && <View testID="home-lesson-track" style={{flex:1,borderRadius:6,backgroundColor:badge,overflow:'hidden'}}>
+          <View testID="home-lesson-fill" style={{height:'100%',width:`${progress*100}%`,borderRadius:6,backgroundColor:color}}/>
         </View>}
       </View>
     </Pressable>

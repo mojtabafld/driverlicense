@@ -179,14 +179,16 @@ const paths = art => art.locator('path').evaluateAll(nodes => nodes.map(n => n.g
 async function checkCardArt(page, prefix) {
   for (const name of [prefix === 'home' ? 'learn' : 'clock','warning']) {
     const icon = page.getByTestId(prefix+'-art-'+name);
-    assert.equal(await icon.evaluate(el => getComputedStyle(el).zIndex),'1');
+    const badge = await icon.boundingBox();
+    assert.ok(badge.width >= 32 && badge.width === badge.height);
+    assert.equal(await page.getByTestId(prefix+'-'+name).evaluate(el=>getComputedStyle(el).borderWidth),'1px');
     const svg = icon.locator('svg');
-    assert.equal(await svg.getAttribute('viewBox'),'0 0 96 96');
+    assert.equal(await svg.getAttribute('viewBox'),'0 0 24 24');
     assert.equal(await svg.locator('[transform]').count(),0);
     assert.equal(await svg.evaluate(el => getComputedStyle(el).transform), 'none');
-    assert.ok(await svg.locator(name === 'clock' ? 'circle' : 'rect').count() >= 2);
+    assert.ok(await svg.locator('path').count() > 0);
     const box = await svg.boundingBox(), card = await fits(page,prefix+'-'+name);
-    assert.ok(box && box.width === box.height && box.width >= 44);
+    assert.ok(box && box.width === box.height && box.width >= 21 && box.width < badge.width);
     assert.ok(box.x >= card.x && box.x + box.width <= card.x + card.width);
     assert.ok(box.y >= card.y && box.y + box.height <= card.y + card.height);
   }
@@ -238,6 +240,11 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       assert.equal(await page.getByTestId('home-count-learn').innerText(), expected);
       await checkCenteredGauge(page);
       await checkCardArt(page,'home');
+      const digits = s => Number(s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,''));
+      const total = digits(await page.getByTestId('home-lesson-total').innerText());
+      const track = await fits(page,'home-lesson-track');
+      const fill = await page.getByTestId('home-lesson-fill').evaluate(el=>el.getBoundingClientRect().width);
+      assert.ok(total > 0 && Math.abs(fill-track.width*digits(expected)/total)<1);
       const warning = await paths(page.getByTestId('home-art-warning'));
       const tiles = await page.getByTestId('home-warning').boundingBox();
       const bar = await page.getByRole('tablist').boundingBox();
@@ -296,24 +303,14 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       };
       for (const stop of homeButton.stops) assert.equal(dominant(stop),dominant(rgb));
       const panel = await surface('home-progress'), tile = await surface('home-warning');
-      const checkTile = async id => {
-        assert.equal((await surface(id))[1], '24px');
-        const gradients = await page.getByTestId(id).evaluate(el =>
-          [...el.querySelectorAll('div')].map(e => getComputedStyle(e).backgroundImage)
-            .filter(bg => bg.includes('linear-gradient')));
-        assert.ok(gradients.length >= 2, id);
-        return gradients;
-      };
+      const badgeColor = id => page.getByTestId(id).evaluate(el=>getComputedStyle(el).backgroundColor);
+      assert.equal(tile[1],'20px');
+      assert.deepEqual(await surface('home-learn'),tile);
       const mistakes = await page.getByTestId('home-count-warning').innerText();
-      const blue = await checkTile('home-learn'), green = await checkTile('home-warning');
+      const blue = await badgeColor('home-art-learn'), green = await badgeColor('home-art-warning');
       assert.notDeepEqual(blue, green);
       await page.getByTestId('home-warning').click();
       await page.waitForURL(/\/mistakes/);
-      await page.goto(B + '/learn');
-      await page.getByTestId('guide-003').waitFor({timeout:15000});
-      assert.deepEqual(await checkTile('guide-003'), green);
-      const purple = await checkTile('guide-002');
-      assert.notDeepEqual(purple, green);
       await page.goto(B + '/exam');
       await page.getByTestId('daily-tests-card').waitFor({timeout:15000});
       await checkWebTop(page,scheme);
@@ -323,8 +320,8 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       assert.notDeepEqual(await paths(page.getByTestId('exam-art-clock')),warning);
       for (const id of ['exam-progress-card','daily-tests-card']) assert.deepEqual(await surface(id), panel);
       for (const id of ['exam-clock','exam-warning']) assert.deepEqual(await surface(id), tile);
-      assert.deepEqual(await checkTile('exam-clock'), blue);
-      assert.deepEqual(await checkTile('exam-warning'), purple);
+      assert.deepEqual(await badgeColor('exam-art-clock'), blue);
+      assert.deepEqual(await badgeColor('exam-art-warning'), green);
       assert.equal(await page.getByTestId('exam-count-warning').innerText(), mistakes);
       await page.locator('[data-testid^="daily-bar-fill-"]').last().click();
       await page.getByTestId('daily-tests-selection').waitFor({timeout:5000});
@@ -477,7 +474,8 @@ test('Responsive navigation and dashboard grid across all four tabs', async () =
       }
       if (tab === 'learn') {
         const lesson = page.getByTestId('course-resume').locator('svg').first();
-        assert.deepEqual(await paths(lesson),book);
+        assert.ok((await paths(lesson)).length > 0);
+        assert.notDeepEqual(await paths(lesson),book);
       }
     }
     await page.setViewportSize({width:360,height:720});
