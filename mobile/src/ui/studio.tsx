@@ -32,7 +32,8 @@ export function useStudio() {
   const card = {backgroundColor:n.panel, borderRadius:20, borderWidth:1, borderColor:hair,
     boxShadow: n.dark ? '0 6px 18px rgba(0,0,0,0.12)' : '0 4px 16px rgba(39,53,81,0.045)'};
   const frame = {width:'100%', maxWidth, alignSelf:'center', paddingHorizontal:pad} as const;
-  return {...n, width, height, ins, wide, compact, pad, frame, room, top, bottom, dockInset, canvas, hair, card,
+  const headerActions = {flexDirection:'row',alignItems:'center',backgroundColor:n.panel,borderWidth:1,borderColor:hair,borderRadius:24} as const;
+  return {...n, headerActions, width, height, ins, wide, compact, pad, frame, room, top, bottom, dockInset, canvas, hair, card,
     inner:Math.min(width,maxWidth)-pad*2, muted:theme.muted, gap:wide ? 20 : compact ? 10 : 14};
 }
 
@@ -58,7 +59,7 @@ export function TabPage({title, actions, children, onScrollY, headerContent, fil
       <View style={{flex:1,minWidth:0}}>
         {headerContent ?? <T accessibilityRole="header" raw style={{fontFamily:bold,fontSize:s.wide?32:26,lineHeight:42,letterSpacing:RTL?0:-.8}}>{title}</T>}
       </View>
-      {actions && <View style={{flexDirection:'row',alignItems:'center',backgroundColor:s.panel,borderWidth:1,borderColor:s.hair,borderRadius:24}}>{actions}</View>}
+      {actions && <View style={s.headerActions}>{actions}</View>}
     </View>
     <PageScroll ref={ref} testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
       onScroll={onScrollY ? e=>onScrollY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32}

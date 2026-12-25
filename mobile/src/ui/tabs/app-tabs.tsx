@@ -5,6 +5,7 @@ import { tr } from '@/lib/i18n';
 import { T, tap, ThemeRound, useHeaderTop } from '../kit';
 import { copy, direction, NordicIcon } from '../nordic';
 import { TOP_NAV, Wordmark, medium, useStudio } from '../studio';
+import { HomeActions } from '../home-actions';
 import { BellButton } from '../bell-button';
 import { TAB_BAR_H } from './tab-look';
 import { TABS } from './tabs';
@@ -44,7 +45,10 @@ function Bar() {
       <View style={[c.frame,{height:TOP_NAV-1,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}]}>
         <Pressable accessibilityRole="button" accessibilityLabel={labels.index} onPress={()=>router.navigate('/')}><Wordmark/></Pressable>
         {nav}
-        <View style={{flexDirection:'row',gap:6}}><ThemeRound/><BellButton ink={c.ink}/></View>
+        <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
+          <ThemeRound/>
+          {path==='/' ? <HomeActions/> : <BellButton ink={c.ink}/>}
+        </View>
       </View>
     </View>
   ) : (
