@@ -70,3 +70,10 @@ export const loadCheered = async (): Promise<string[]> => {
   try { const v = JSON.parse((await SecureStore.getItemAsync(CHEERED)) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; }
 };
 export const saveCheered = (keys: string[]) => SecureStore.setItemAsync(CHEERED, JSON.stringify(keys)).catch(() => {});
+
+export function readTestSize() {
+  try { return Number(SecureStore.getItem('tp_test_size')); } catch { return 0; }
+}
+export function saveTestSize(size: number) {
+  SecureStore.setItemAsync('tp_test_size', String(size)).catch(() => {});
+}

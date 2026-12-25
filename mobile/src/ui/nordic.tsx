@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { RTL, UI_LANG, tr } from '@/lib/i18n';
-import { faNum, SIZES } from '@/lib/logic';
+import { readTestSize, saveTestSize } from '@/lib/prefs';
+import { faNum, FULL, SIZES } from '@/lib/logic';
 import { T, tap } from './kit';
 import { Icon } from './icon';
 import { mix, rgba } from './palette';
@@ -63,11 +64,25 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
   const shade = c.dark ? c.panel : c.ink;
   const fill = shadeForLightText(mix(c.accent, c.panel, c.dark ? 0.18 : 0.07), foreground, shade);
   const edge = mix(fill, shade, c.dark ? 0.07 : 0.10);
-  const choose = (n: number) => { tap(); close(); test.startWith(n); };
+  const [size, setSize] = useState(FULL);
+  const showPicker = () => {
+    tap();
+    if (!test.randomLeft && !demo) return test.startWith(0);
+    const saved = readTestSize();
+    setSize(SIZES.includes(saved) ? saved : FULL);
+    setOpen(true);
+  };
+  const confirm = () => {
+    if (disabled) return;
+    tap();
+    close();
+    if (test.randomLeft) saveTestSize(size);
+    test.startWith(size);
+  };
   return <>
     <Pressable testID="start-test" accessibilityRole="button" disabled={disabled}
       accessibilityState={{ disabled, expanded: open }} accessibilityLabel={title}
-      onPress={() => { tap(); if (!test.randomLeft && !demo) test.startWith(0); else setOpen(true); }}
+      onPress={showPicker}
       style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
       <LinearGradient colors={[fill,edge]} start={{x:0,y:0}} end={{x:1,y:1}}
         style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18,justifyContent:'center',gap:12 }}>
@@ -79,16 +94,45 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
       <View style={{flex:1,justifyContent:wide?'center':'flex-end',backgroundColor:c.scrim,paddingTop:ins.top+10}}>
         <Pressable accessibilityLabel={tr('بستن')} onPress={close} style={{position:'absolute',top:0,bottom:0,left:0,right:0}} />
         <ScrollView style={{flexGrow:0, width:'100%',maxWidth:490,alignSelf:'center',backgroundColor:c.panel,borderRadius:wide?26:0,borderTopLeftRadius:26,borderTopRightRadius:26}}
-          contentContainerStyle={{padding:20,paddingBottom:ins.bottom+20,gap:9,direction}}>
+          contentContainerStyle={{padding:20,paddingTop:wide?22:10,paddingBottom:ins.bottom+20,gap:18,direction}}>
+          {!wide && <View style={{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:c.line}}/>}
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
             <T style={{fontWeight:'700',fontSize:18,color:c.ink}}>{tr('تعداد سؤال‌ها')}</T>
             <Pressable accessibilityRole="button" accessibilityLabel={tr('بستن')} hitSlop={8} onPress={close}><Icon name="xmark" color={c.ink} size={26}/></Pressable>
           </View>
-          {[...SIZES].reverse().map(n => <Pressable key={n} accessibilityRole="button" testID={`start-${n}`} onPress={()=>choose(n)}
-            style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:14,backgroundColor:pressed||hovered?c.disk:c.tile})}>
-            <T raw style={{fontWeight:'700',color:c.ink}}>{copy(n+' questions', faNum(n)+' سؤال', n+' spørgsmål')}</T>
-            <Icon name={test.randomLeft?'chevronLeft':'lock'} size={21} color={c.link}/>
-          </Pressable>)}
+          <View testID="test-size-picker" style={{flexDirection:'row',borderRadius:16,overflow:'hidden',
+            backgroundColor:c.tile,borderColor:c.line,borderWidth:1}}>
+            {SIZES.map((n,i) => {
+              const selected = n === size;
+              return <Pressable key={n} accessibilityRole="button" accessibilityState={{selected}}
+                accessibilityLabel={copy(n+' questions',faNum(n)+' سؤال',n+' spørgsmål')}
+                testID={`start-${n}`} onPress={()=>{tap();setSize(n);}}
+                style={({pressed})=>({flex:1,minHeight:52,justifyContent:'center',alignItems:'center',
+                  borderStartWidth:i && !selected && SIZES[i-1]!==size ? 1 : 0,borderColor:c.line,
+                  backgroundColor:selected?fill:pressed?c.disk:'transparent'})}>
+                <T raw style={{fontWeight:'700',fontSize:18,color:selected?foreground:c.ink}}>{faNum(n)}</T>
+              </Pressable>;
+            })}
+          </View>
+          <View style={{alignItems:'center',gap:4,paddingVertical:6}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+              <NordicIcon name="clock" size={23} color={c.ink}/>
+              <T raw testID="test-duration" accessibilityLiveRegion="polite" style={{fontWeight:'700',fontSize:21,lineHeight:30,color:c.ink}}>
+                {copy(size+' minutes',faNum(size)+' دقیقه',size+' minutter')}
+              </T>
+            </View>
+            <T raw style={{fontSize:14,color:mix(c.ink,c.panel,.28)}}>
+              {copy('1 minute per question','۱ دقیقه برای هر سؤال','1 minut pr. spørgsmål')}
+            </T>
+          </View>
+          <Pressable testID="confirm-start-test" accessibilityRole="button" disabled={disabled}
+            onPress={confirm} style={({pressed})=>({opacity:disabled ? .55 : pressed ? .82 : 1})}>
+            <LinearGradient colors={[fill,edge]} start={{x:0,y:0}} end={{x:1,y:1}}
+              style={{minHeight:54,borderRadius:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}>
+              <Icon name={test.randomLeft?'play':'lock'} size={20} color={foreground}/>
+              <T raw style={{fontWeight:'700',fontSize:18,color:foreground}}>{title}</T>
+            </LinearGradient>
+          </Pressable>
           {demo && <Pressable accessibilityRole="button" style={{padding:10}} onPress={()=>{close();demo();}}>
             <T raw style={{color:c.link,textAlign:'center',fontWeight:'700'}}>{copy('Try 5 free questions','آزمون آزمایشی رایگان (۵ سؤال)','Prøv 5 gratis spørgsmål')}</T>
           </Pressable>}
