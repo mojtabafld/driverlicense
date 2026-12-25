@@ -86,12 +86,26 @@ async function open(pathname, ui = 'fa', scheme, palette = scheme && ({en:'viole
 }
 
 test('home opens and the Nordic start button starts a test', async () => {
-  const { page, ctx, errors } = await open('/');
+  const { page, ctx, errors } = await open('/','en');
   await page.getByTestId('start-test').waitFor({ timeout: 20000 });
   await page.waitForTimeout(3000);   // (the page settles: its cards rise in)
   await page.getByTestId('start-test').click();
-  await page.getByTestId('start-10').click();
+  const duration = page.getByTestId('test-duration');
+  assert.match(await duration.innerText(), /25 minutes/);
+  for (const n of [5,15,20,25,10]) {
+    await page.getByTestId('start-'+n).click();
+    assert.equal((await duration.innerText()).trim(), n+' minutes');
+  }
+  assert.ok(!page.url().endsWith('/run'));
+  await page.getByTestId('confirm-start-test').click();
   await page.waitForURL(/\/run/, { timeout: 15000 });
+  await page.goto(B+'/exam');
+  await page.getByTestId('tests-page').getByTestId('start-test').click();
+  assert.equal((await duration.innerText()).trim(),'10 minutes');
+  await page.getByTestId('start-15').click();
+  assert.equal((await duration.innerText()).trim(),'15 minutes');
+  await page.getByTestId('confirm-start-test').click();
+  await page.waitForURL(/\/run/, {timeout:15000});
   assert.deepEqual(errors, []);
   await ctx.close();
 });

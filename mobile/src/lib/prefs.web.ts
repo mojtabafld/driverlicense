@@ -66,3 +66,10 @@ export const loadCheered = async (): Promise<string[]> => {
   try { const v = JSON.parse(localStorage.getItem(CHEERED) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; }
 };
 export const saveCheered = async (keys: string[]) => { try { localStorage.setItem(CHEERED, JSON.stringify(keys)); } catch {} };
+
+export function readTestSize() {
+  try { return Number(localStorage.getItem('tp.testSize')); } catch { return 0; }
+}
+export function saveTestSize(size: number) {
+  try { localStorage.setItem('tp.testSize', String(size)); } catch { /* Storage is optional. */ }
+}
