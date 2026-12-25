@@ -454,6 +454,30 @@ async function checkDock(page) {
   return box;
 }
 
+test('Phone tabs fill the viewport even when the document is shorter by the status bar', async () => {
+  const {page,ctx,errors} = await open('/','da','dark','slate');
+  try {
+    const session = await ctx.newCDPSession(page);
+    await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:47,bottom:34}});
+    await page.reload();
+    await page.getByTestId('home-readiness').waitFor({timeout:15000});
+    await page.addStyleTag({content:'body{height:calc(100% - 47px)!important}'});
+    for (const [tab,id] of [['index','home-readiness'],['learn','lessons-page'],['exam','tests-page'],['settings','profile-page']]) {
+      if (tab !== 'index') await page.getByTestId('nav-'+tab).click();
+      await page.getByTestId(id).waitFor({timeout:10000});
+      await checkDock(page);
+      if (tab === 'learn') {
+        const list = await page.getByTestId('lessons-page').getByTestId('main-page-scroll').boundingBox();
+        assert.equal(list.y + list.height,844);
+      }
+      if (tab === 'exam') await checkExamFooter(page);
+    }
+    await page.setViewportSize({width:375,height:812});
+    await checkDock(page);
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+});
+
 test('The rounded mobile dock floats 18px above the edge on all tabs with a 34px bottom inset', async () => {
   const {page,ctx,errors} = await open('/app/','en','dark','slate');
   try {
