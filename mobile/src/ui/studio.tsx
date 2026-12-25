@@ -50,8 +50,8 @@ export function Wordmark({small = false}:{small?:boolean}) {
   </View>;
 }
 
-export function TabPage({title, actions, children, onScrollY, headerContent, fill, id}:{
-  title:string; actions:ReactNode; children:ReactNode; onScrollY?:(y:number)=>void; headerContent?:ReactNode; fill?:boolean; id:string;
+export function TabPage({title, actions, children, onScrollY, headerContent, fill, footer, id}:{
+  title:string; actions:ReactNode; children:ReactNode; onScrollY?:(y:number)=>void; headerContent?:ReactNode; fill?:boolean; footer?:ReactNode; id:string;
 }) {
   const s = useStudio(), ref = useTopOnFocus();
   return <View testID={id} style={{flex:1,paddingTop:s.top,backgroundColor:s.canvas,direction}}>
@@ -63,8 +63,11 @@ export function TabPage({title, actions, children, onScrollY, headerContent, fil
     </View>
     <PageScroll ref={ref} testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
       onScroll={onScrollY ? e=>onScrollY(e.nativeEvent.contentOffset.y) : undefined} scrollEventThrottle={32}
-      contentContainerStyle={{flexGrow:1,paddingBottom:s.bottom+s.gap}}>
+      contentContainerStyle={{flexGrow:1,paddingBottom:footer?0:s.bottom+s.gap}}>
       <View style={[s.frame,{gap:s.gap,paddingTop:6,flexGrow:fill && !s.wide?1:0}]}>{children}</View>
     </PageScroll>
+    {footer && <View style={[s.frame,{paddingTop:s.gap,paddingBottom:s.bottom+s.gap}]}>
+      {footer}
+    </View>}
   </View>;
 }

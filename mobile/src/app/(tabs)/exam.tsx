@@ -167,7 +167,10 @@ export default function Exam() {
   const studio = useStudio();
   return (
     <View style={{ flex: 1 }}>
-    <TabPage id="tests-page" fill={own} title={copy('Practice tests','آزمون‌های تمرینی','Øveprøver')}
+    <TabPage id="tests-page" fill={own}
+      footer={own ? <View style={studio.wide ? {width:340,alignSelf:'center'} : undefined}>
+        <NordicStart test={test} height={studio.wide?54:level>=2?48:54}/>
+      </View> : null} title={copy('Practice tests','آزمون‌های تمرینی','Øveprøver')}
       actions={<><CoachButton from="exam"/><RoundIcon icon="calendar" label="تقویم" onPress={()=>router.push('/calendar')}/></>}>
       {own ? <>
         {studio.wide ? (
@@ -181,9 +184,8 @@ export default function Exam() {
                 'بین ۵ تا ۲۵ سؤال انتخاب کن. برای هر سؤال یک دقیقه وقت داری.',
                 'Vælg 5 til 25 spørgsmål. Du har ét minut pr. spørgsmål.')}</T>
             </View>
-            <View style={{width:230}}><NordicStart test={test} height={54}/></View>
           </View>
-        ) : <NordicStart test={test} height={level>=2?48:54}/>}
+        ) : null}
         <NewTestCard test={test} level={studio.wide?0:level}/>
       </> : (
       <Card style={{ gap: 14 }}>

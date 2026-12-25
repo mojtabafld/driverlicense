@@ -129,6 +129,17 @@ async function checkWebTop(page, scheme) {
 }
 
 // Compare the gradient colours independently of the button's dimensions.
+async function checkExamFooter(page) {
+  const view = page.getByTestId('tests-page');
+  const start = await view.getByTestId('start-test').boundingBox();
+  const scroll = await view.getByTestId('main-page-scroll').boundingBox();
+  const {width,height} = page.viewportSize();
+  const bottom = width >= 900 ? height : (await page.getByRole('tablist').boundingBox()).y;
+  assert.ok(start.y >= scroll.y + scroll.height - 1);
+  const gap = bottom - start.y - start.height;
+  assert.ok(gap >= 0 && gap <= 26, JSON.stringify({gap,start,bottom}));
+}
+
 async function startColors(page, scheme) {
   const button = page.getByTestId('start-test').filter({visible:true});
   const label = await button.getByTestId('start-test-label').evaluate(el => getComputedStyle(el).color);
@@ -154,6 +165,10 @@ test('Status area and Start test follow the Slate palette, system changes and ma
     await page.emulateMedia({colorScheme:'light'});
     const light = await checkWebTop(page,'light');
     const dayButton = await startColors(page,'light');
+    for (const stop of [...dayButton.stops,...nightButton.stops]) {
+      const [r,g,b] = stop.match(/\d+/g).map(Number);
+      assert.ok(r < g && g < b && b-r < 50,stop);
+    }
     assert.notDeepEqual(dayButton.stops,nightButton.stops);
     assert.notEqual(light,dark);
     await page.getByTestId('nav-settings').click();
@@ -162,6 +177,7 @@ test('Status area and Start test follow the Slate palette, system changes and ma
     assert.equal(await checkWebTop(page,'dark'),dark);
     await page.getByTestId('nav-exam').click();
     await page.getByTestId('daily-tests-card').waitFor({timeout:10000});
+    await checkExamFooter(page);
     assert.deepEqual(await startColors(page,'dark'),nightButton);
     await page.getByTestId('nav-settings').click();
     await profile.getByText('Light',{exact:true}).click();
@@ -177,6 +193,7 @@ test('Status area and Start test follow the Slate palette, system changes and ma
 const paths = art => art.locator('path').evaluateAll(nodes => nodes.map(n => n.getAttribute('d')));
 
 async function checkCardArt(page, prefix) {
+  if (prefix === 'exam') await checkExamFooter(page);
   for (const name of [prefix === 'home' ? 'learn' : 'clock','warning']) {
     const icon = page.getByTestId(prefix+'-art-'+name);
     const badge = await icon.boundingBox();

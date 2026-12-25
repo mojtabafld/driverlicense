@@ -92,6 +92,7 @@ export function defaultAccentLight() {
   const s = PALETTES.find(p => p.id === defaultPalette())!;
   return { accent: s.accL, on: s.onL ?? '#ffffff' };
 }
+export const SLATE = PALETTES.find(p => p.id === 'slate')!;
 const SPEC = PALETTES.find(p => p.id === PALETTE)!;
 
 // Keep the theme and, when it changes, start the app again in it (lib/reload.ts).
