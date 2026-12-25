@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Wordmark, useStudio } from '@/ui/studio';
 import { PROVE_BANK } from '@/lib/config';
 import { COURSE } from '@/lib/course';
@@ -12,8 +12,7 @@ import { usePromoGate } from '@/lib/promo-gate';
 import { session } from '@/lib/session';
 import { useApp } from '@/lib/store';
 import { ActivityList, openAttempt } from '@/ui/activity';
-import { Avatar } from '@/ui/avatar';
-import { BellButton } from '@/ui/bell-button';
+import { HomeActions } from '@/ui/home-actions';
 import { TestStats } from '@/ui/chart-view';
 import { tap } from '@/ui/kit';
 import { useNewTest } from '@/ui/new-test';
@@ -25,7 +24,7 @@ import { TrendChart } from '@/ui/trend-chart';
 
 export default function Home() {
   const c = useStudio();
-  const {user,attempts,bank,premium,Q,newBank,ready:loaded,settings} = useApp();
+  const {user,attempts,bank,Q,newBank,ready:loaded,settings} = useApp();
   const exams = examAttempts(attempts), est = passEstimate(attempts);
   const test = useNewTest();
   const {done} = useCourseProgress();
@@ -85,13 +84,7 @@ export default function Home() {
   return <View style={{flex:1,paddingTop:c.top,paddingBottom:c.bottom,direction,backgroundColor:c.canvas}}>
     {!wide && <View testID="main-page-header" style={[c.frame,{height:compact?56:68,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}]}>
       <Wordmark small/>
-      <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-        <BellButton ink={c.ink} dot={c.link}/>
-        <Pressable onPress={()=>router.navigate('/settings')} accessibilityRole="button" accessibilityLabel={tr('حساب کاربری و تنظیمات')}
-          style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
-          <Avatar size={38} premium={premium} bare/>
-        </Pressable>
-      </View>
+      <HomeActions/>
     </View>}
     <ScrollView testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[c.frame,{flexGrow:1,paddingTop:wide?28:4,paddingBottom:wide?28:gap,gap,

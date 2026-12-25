@@ -335,6 +335,11 @@ async function fits(page, id) {
 }
 
 async function checkCenteredGauge(page) {
+  const actions = page.getByTestId('home-header-actions').filter({visible:true});
+  await actions.waitFor();
+  assert.equal(await actions.getByRole('button').count(),2);
+  assert.equal(await actions.locator('[aria-label="Premium"]').count(),0);
+  assert.equal(await actions.evaluate(el=>getComputedStyle(el).borderRadius),'24px');
   const card = await fits(page,'home-readiness-card');
   const surface = await page.getByTestId('home-readiness-card').evaluate(el => {
     const {backgroundColor, backgroundImage, borderWidth, boxShadow} = getComputedStyle(el);
