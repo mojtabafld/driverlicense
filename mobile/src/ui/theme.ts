@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { PROVE_PICS } from '@/lib/config';
 import type { ThemeMode, ThemeName } from '@/lib/prefs';
 import { DA_REGULAR } from './fonts';
-import { PALETTE, paletteColors, mix, railColor } from './palette';
+import { SLATE, PALETTE, paletteColors, mix, rgba, railColor } from './palette';
 
 // Two looks; STYLE picks the one in use. «teal» is the app's look until October 2026 (main at ed597e7), kept whole so
 // it can come back by setting STYLE = 'teal'. «uber» follows Uber Eats: black and white surfaces, flat cards with soft
@@ -173,13 +173,12 @@ function soften0<T extends typeof tealLight>(c: T, isDark: boolean): T {
   const rail = railColor(isDark, c.accent);
   return soft(c, isDark, isDark ? '#020202' : '#fdfdfd', lighten(rail, isDark ? -0.05 : 0.05), rail, rail, isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)');
 }
-// Material 3's schemes as fonts.google.com uses them (its --sys-* colours; the «سنگی» theme, its bottom bar, segmented
-// buttons and start button). container / onContainer: the secondary container (the open tab's and chosen part's pill).
+// Material surface roles with Slate accents shared with the palette picker.
 export const M3 = {
-  light: { bg: '#ffffff', card: '#f0f4f9', inner: '#e9eef6', line: '#c4c7c5', outline: '#747775', primary: '#0b57d0', onPrimary: '#ffffff',
-    primarySoft: 'rgba(11,87,208,0.12)', container: '#c2e7ff', onContainer: '#004a77', text: '#1f1f1f', muted: '#444746', green: '#006c35', error: '#b3261e' },
-  dark: { bg: '#131314', card: '#1e1f20', inner: '#282a2c', line: '#444746', outline: '#8e918f', primary: '#a8c7fa', onPrimary: '#062e6f',
-    primarySoft: 'rgba(168,199,250,0.16)', container: '#004a77', onContainer: '#c2e7ff', text: '#e3e3e3', muted: '#c4c7c5', green: '#80da88', error: '#f2b8b5' },
+  light: { bg: '#ffffff', card: '#f0f4f9', inner: '#e9eef6', line: '#c4c7c5', outline: '#747775', primary: SLATE.accL, onPrimary: '#ffffff',
+    primarySoft: rgba(SLATE.accL, 0.12), container: '#e2e8f0', onContainer: '#334155', text: '#1f1f1f', muted: '#444746', green: '#006c35', error: '#b3261e' },
+  dark: { bg: '#131314', card: '#1e1f20', inner: '#282a2c', line: '#444746', outline: '#8e918f', primary: SLATE.accD, onPrimary: SLATE.onD,
+    primarySoft: rgba(SLATE.accD, 0.16), container: '#334155', onContainer: '#e2e8f0', text: '#e3e3e3', muted: '#c4c7c5', green: '#80da88', error: '#f2b8b5' },
 };
 // The Material scheme in use («سنگی» only), else null.
 export const m3Scheme = (dark: boolean) => (PALETTE === 'slate' ? M3[dark ? 'dark' : 'light'] : null);
