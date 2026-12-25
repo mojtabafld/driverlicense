@@ -48,13 +48,14 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const tint = (a: number) => rgba(mix(text, c.link, 0.45), a);
   const { w: width, h } = box;
   const gutter = 34, w = Math.max(0, width - gutter);
-  const barH = Math.max(20, h - DATE_H - SCORE_H);
+  const scoreSpace = expanded === false ? 0 : SCORE_H;
+  const barH = Math.max(20, h - DATE_H - scoreSpace);
   const colW = w / Math.max(1, n);
   const barW = Math.min(width>480?32:22, colW * 0.72);
   // The bars and pass line share the same scale. Scores and dates sit outside the plot.
   const heightOf = (v: number) => barH * v;
-  const passY = SCORE_H + barH - heightOf(PASS);
-  const showScores = colW >= 23;
+  const passY = scoreSpace + barH - heightOf(PASS);
+  const showScores = scoreSpace > 0 && colW >= 23;
   // (a label under every bar while they fit, else every few)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 22))));
 
@@ -140,7 +141,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
                     style={{position:'absolute', top:3, width:colW, textAlign:'center', lineHeight:18,
                       fontFamily:active?bold:medium, fontSize:colW<27?9:colW<33?10:compact?11:12,
                       color:active?c.link:c.muted}}>{label}</T>}
-                  <View testID={`trend-track-${i}`} style={{position:'absolute', top:SCORE_H, height:barH,
+                  <View testID={`trend-track-${i}`} style={{position:'absolute', top:scoreSpace, height:barH,
                     width:barW, borderRadius:barW/2, backgroundColor:tint(dark?0.12:0.065)}}>
                     <View testID={`trend-bar-${i}`} style={{position:'absolute', bottom:0, width:barW,
                       height:heightOf(value), borderRadius:barW/2,
@@ -154,7 +155,7 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
               );
             })}
             {/* Dense ranges have room for just the selected score. */}
-            {!showScores && <View pointerEvents="none" style={{position:'absolute', top:0,
+            {scoreSpace > 0 && !showScores && <View pointerEvents="none" style={{position:'absolute', top:0,
               left:Math.max(0, Math.min(w-50, (at+0.5)*colW-25)), width:50, alignItems:'center'}}>
               <T raw testID={`trend-score-${at}`} numberOfLines={1} style={{fontSize:12, lineHeight:22, fontFamily:bold,
                 color:c.link}}>{pctStr(scores[at])}</T>

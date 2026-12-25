@@ -193,7 +193,7 @@ async function checkCardArt(page, prefix) {
 }
 
 // A 10/20 result still reaches the midpoint, even with just the 80% pass line.
-async function checkProgressScale(page, i, ui) {
+async function checkProgressScale(page, i, ui, expanded = false) {
   const track = await page.getByTestId('trend-track-'+i).boundingBox();
   const bar = await page.getByTestId('trend-bar-'+i).boundingBox();
   assert.equal(await page.getByTestId('trend-50').count(), 0);
@@ -210,6 +210,10 @@ async function checkProgressScale(page, i, ui) {
   assert.ok(Math.abs(y - (track.y + track.height * 0.2)) < 1);
   assert.ok(Math.abs(bar.height - track.height * 0.5) < 1);
   assert.ok(Math.abs(bar.y - y - track.height * 0.3) < 1);
+  if (!expanded) {
+    assert.equal(await page.locator('[data-testid^="trend-score-"]').count(), 0);
+    return y;
+  }
   const label = page.getByTestId('trend-score-'+i);
   assert.equal(await label.innerText(), ui === 'fa' ? '۵۰٪' : '50%');
   assert.equal(await label.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
@@ -277,7 +281,7 @@ for (const [ui, scheme] of [['en','light'], ['fa','dark'], ['da','light']]) {
       assert.notEqual(selected, latest);
       await page.getByTestId('expand-progress').click();
       assert.equal(await score(), selected);
-      await checkProgressScale(page,7,ui);
+      await checkProgressScale(page,7,ui,true);
       await page.getByTestId('close-progress').click();
       assert.equal(await score(), selected);
       const surface = id => page.getByTestId(id).evaluate(el => {
