@@ -1,0 +1,15 @@
+node_modules/
+data/db.json
+data/play-service-account.json
+data/smtp.json
+data/db.json.tmp
+data/imglist.txt
+.DS_Store
+.env
+data/blobs/
+# CI adds Expo output explicitly on deploy branches only.
+/app-web/
+/app-web-app/
+
+# Python bytecode (data/course-src)
+__pycache__/
