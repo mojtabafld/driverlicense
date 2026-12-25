@@ -114,7 +114,8 @@ export function NordicIcon({ name, color, size=26, active=false }: { name:string
 export function NordicAction({prefix="home",name,label,count,onPress,compact}:{prefix?:'home'|'exam';name:'clock'|'learn'|'warning';label:string;count?:number;onPress:()=>void;compact:boolean}) {
   const c = useNordic();
   const wide = useWindowDimensions().width >= 900;
-  const hue = name === 'warning' ? 'purple' : 'blue';
+  const homeMistakes = prefix === 'home' && name === 'warning';
+  const hue = homeMistakes ? 'green' : name === 'warning' ? 'purple' : 'blue';
   const ink = c.dark ? '#ffffff' : c.ink;
   const short = compact && !wide;
   const font = RTL?'Vazirmatn-700':'GSans-700';
@@ -127,7 +128,7 @@ export function NordicAction({prefix="home",name,label,count,onPress,compact}:{p
         gap:wide?18:4,transform:[{scale:pressed?.98:1},{translateY:hovered&&!pressed?-2:0}],
       })}>
       <CardWash tone={hue}/>
-      <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,.065)}}/>
+      {!homeMistakes && <View pointerEvents="none" style={{position:'absolute',top:0,bottom:0,left:0,right:0,backgroundColor:rgba(c.accent,.065)}}/>}
       <View style={{position:'absolute',end:wide?18:11,top:wide?18:11,opacity:.65}}>
         <Icon name="arrowUpRight" size={wide?21:17} color={ink}/>
       </View>
