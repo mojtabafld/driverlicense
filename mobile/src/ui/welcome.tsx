@@ -109,11 +109,11 @@ export function Welcome({ onEmail, onGuest, onGoogle, onPasskey, busy, err, mail
     'با آزمون‌های شبیه‌سازی‌شده تمرین کن، اشتباهاتت رو مرور کن و پیشرفتت رو ببین.',
     'Tag øveprøver, gennemgå dine fejl og følg dine fremskridt.');
   return (
-    <SignLayout action={<LangButton/>}>
+    <SignLayout fullHeight action={<LangButton/>}>
       <View style={{gap:6,marginBottom:6}}>
-        <T raw accessibilityRole="header" style={{fontFamily:bold,fontSize:s.wide?31:s.width<360?21:24,
-          lineHeight:s.wide?40:33,letterSpacing:RTL?0:-.7}}>{headline}</T>
-        <T raw style={{color:c.muted,fontSize:s.wide?16:14,lineHeight:s.wide?24:21}}>{subtitle}</T>
+        <T raw testID="welcome-title" accessibilityRole="header" style={{fontFamily:bold,fontSize:s.wide?31:s.width<360?21:24,
+          lineHeight:s.wide?40:33,textAlign:'center',letterSpacing:RTL?0:-.7}}>{headline}</T>
+        <T raw style={{textAlign:'center',color:c.muted,fontSize:s.wide?16:14,lineHeight:s.wide?24:21}}>{subtitle}</T>
       </View>
       <View style={{gap:s.height<740?9:12}}>
             {byMail ? <>
