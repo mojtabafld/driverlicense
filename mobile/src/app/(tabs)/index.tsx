@@ -103,7 +103,7 @@ export default function Home() {
         </> : (
           <View style={{flexDirection:wide?'column':'row',gap:wide?gap:12,
             ...(wide?{flex:1}:{minHeight:compact?116:Math.min(155,room*.188)})}}>
-            <NordicAction compact={compact} name="learn" count={finished} label={copy('Continue lesson','ادامهٔ درس','Fortsæt lektion')} onPress={resume}/>
+            <NordicAction compact={compact} name="learn" count={finished} total={PROVE_BANK ? bank?.tests.length : lessons.length} label={copy('Continue lesson','ادامهٔ درس','Fortsæt lektion')} onPress={resume}/>
             <NordicAction compact={compact} name="warning" label={copy('Review mistakes','مرور اشتباهات','Gennemgå fejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
           </View>
         )}
