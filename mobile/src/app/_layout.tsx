@@ -48,7 +48,10 @@ function Root() {
     const resize = () => {
       // Pinch zoom should magnify the layout, not resize it.
       if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
-      let height = viewport?.height || window.innerHeight;
+      // Leave normal resizing to CSS so a previous pixel value cannot persist
+      // between the layout change and the browser's next resize event.
+      const visible = viewport?.height || window.innerHeight;
+      let height = visible;
       // iOS standalone can include the status bar twice. Only cap full-width
       // portrait windows, since screen dimensions may not rotate with the page.
       const installed = (navigator as Navigator & { standalone?: boolean }).standalone ||
@@ -56,7 +59,11 @@ function Root() {
       if (installed && screen.width === window.innerWidth && screen.height > screen.width) {
         height = Math.min(height, screen.height);
       }
-      if (height > 0) root.style.setProperty('--app-viewport', height + 'px');
+      if (height > 0 && (installed || Math.abs(height - window.innerHeight) > 1)) {
+        root.style.setProperty('--app-viewport', height + 'px');
+      } else {
+        root.style.removeProperty('--app-viewport');
+      }
     };
     resize();
     window.addEventListener('resize', resize);
