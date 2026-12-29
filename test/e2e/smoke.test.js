@@ -462,6 +462,14 @@ test('Phone tabs fill the viewport even when the document is shorter by the stat
     await page.reload();
     await page.getByTestId('home-readiness').waitFor({timeout:15000});
     await page.addStyleTag({content:'body{height:calc(100% - 47px)!important}'});
+    // A standalone iPhone can also underreport the visual viewport itself.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
+      Object.defineProperty(screen,'width',{get:()=>innerWidth,configurable:true});
+      Object.defineProperty(screen,'height',{get:()=>innerHeight,configurable:true});
+      Object.defineProperty(visualViewport,'height',{get:()=>innerHeight-47,configurable:true});
+      window.dispatchEvent(new Event('pageshow'));
+    });
     for (const [tab,id] of [['index','home-readiness'],['learn','lessons-page'],['exam','tests-page'],['settings','profile-page']]) {
       if (tab !== 'index') await page.getByTestId('nav-'+tab).click();
       await page.getByTestId(id).waitFor({timeout:10000});
@@ -473,6 +481,8 @@ test('Phone tabs fill the viewport even when the document is shorter by the stat
       if (tab === 'exam') await checkExamFooter(page);
     }
     await page.setViewportSize({width:375,height:812});
+    // setViewportSize can resolve before the standalone resize handler runs.
+    await page.waitForFunction(() => document.getElementById('root').clientHeight === 812, null, {timeout:2000});
     await checkDock(page);
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
@@ -499,8 +509,14 @@ test('The rounded mobile dock floats 18px above the edge on all tabs with a 34px
       Object.defineProperty(visualViewport,'height',{value:894,configurable:true});
       visualViewport.dispatchEvent(new Event('resize'));
     });
+    await checkDock(page);
+    // A keyboard removes substantially more than one status bar.
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport,'height',{value:616,configurable:true});
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
     const shorter = await page.getByRole('tablist').boundingBox();
-    assert.equal(shorter.y + shorter.height,894 - 18);
+    assert.equal(shorter.y + shorter.height,616 - 18);
     await page.evaluate(() => {
       delete visualViewport.height;
       visualViewport.dispatchEvent(new Event('resize'));
