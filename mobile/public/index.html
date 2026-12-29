@@ -30,14 +30,7 @@
         inset: 0;
         /* Size the app independently of a stale body height after Safari resizes. */
         height: 100dvh;
-      }
-      @media (display-mode: standalone) {
-        /* No browser toolbar in an installed app. Keep the top inset inside the
-           layout rather than losing that space again below the tab bar. */
-        #root {
-          min-height: 100%;
-          min-height: max(100%, 100lvh);
-        }
+        height: var(--app-viewport, 100dvh);
       }
     </style>
   </head>

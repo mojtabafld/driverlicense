@@ -486,7 +486,26 @@ test('The rounded mobile dock floats 18px above the edge on all tabs with a 34px
     await page.setViewportSize({width:440,height:956});
     await page.reload();
     await page.getByTestId('home-readiness').waitFor({timeout:15000});
+    // Simulate a 440x956 installed phone reporting an extra status bar in its viewport.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator,'standalone',{value:true,configurable:true});
+      Object.defineProperty(screen,'width',{value:440,configurable:true});
+      Object.defineProperty(screen,'height',{value:956,configurable:true});
+      Object.defineProperty(visualViewport,'height',{value:1018,configurable:true});
+      window.dispatchEvent(new Event('pageshow'));
+    });
     const dock = await checkDock(page);
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport,'height',{value:894,configurable:true});
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    const shorter = await page.getByRole('tablist').boundingBox();
+    assert.equal(shorter.y + shorter.height,894 - 18);
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await checkDock(page);
     const scroll = await fits(page,'main-page-scroll');
     assert.equal(scroll.y + scroll.height, dock.y);
     const card = await fits(page,'home-warning');
