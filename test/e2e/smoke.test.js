@@ -481,6 +481,8 @@ test('Phone tabs fill the viewport even when the document is shorter by the stat
       if (tab === 'exam') await checkExamFooter(page);
     }
     await page.setViewportSize({width:375,height:812});
+    // setViewportSize can resolve before the standalone resize handler runs.
+    await page.waitForFunction(() => document.getElementById('root').clientHeight === 812, null, {timeout:2000});
     await checkDock(page);
     assert.deepEqual(errors,[]);
   } finally { await ctx.close(); }
