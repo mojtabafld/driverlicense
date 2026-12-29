@@ -45,6 +45,7 @@ function Root() {
     const viewport = window.visualViewport;
     const root = document.getElementById('root');
     if (!root) return;
+    root.style.setProperty('--app-status-height', 'env(safe-area-inset-top, 0px)');
     const resize = () => {
       // Pinch zoom should magnify the layout, not resize it.
       if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
@@ -54,10 +55,17 @@ function Root() {
       let height = visible;
       // iOS standalone can include the status bar twice. Only cap full-width
       // portrait windows, since screen dimensions may not rotate with the page.
-      const installed = (navigator as Navigator & { standalone?: boolean }).standalone ||
+      const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone;
+      const installed = iosStandalone ||
         window.matchMedia('(display-mode: standalone)').matches;
       if (installed && screen.width === window.innerWidth && screen.height > screen.width) {
         height = Math.min(height, screen.height);
+        // A cover-mode iPhone can also subtract the status bar even though
+        // the header already reserves it. Keep genuine keyboard resizes.
+        if (iosStandalone && height > 0 && height < screen.height) {
+          const top = parseFloat(getComputedStyle(root).getPropertyValue('--app-status-height'));
+          if (top > 0 && Math.abs(screen.height - height - top) <= 1) height = screen.height;
+        }
       }
       if (height > 0 && (installed || Math.abs(height - window.innerHeight) > 1)) {
         root.style.setProperty('--app-viewport', height + 'px');
@@ -73,6 +81,7 @@ function Root() {
       window.removeEventListener('resize', resize);
       window.removeEventListener('pageshow', resize);
       viewport?.removeEventListener('resize', resize);
+      root.style.removeProperty('--app-status-height');
       root.style.removeProperty('--app-viewport');
     };
   }, []);
