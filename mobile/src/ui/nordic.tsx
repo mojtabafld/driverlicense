@@ -29,8 +29,9 @@ function shadeForLightText(base: string, foreground: string, shade: string) {
 // Keep the Nordic layout while deriving every surface from the account palette.
 export function useNordic() {
   const dark = useIsDark(), theme = useColors();
-  const { accent, text: ink, surface } = theme;
-  const panel = dark ? mix(surface, accent, 0.045) : mix('#ffffff',accent,0.008);
+  const { accent } = theme;
+  const ink = dark ? '#F3F6FB' : '#202B3D';
+  const panel = dark ? '#202C3E' : '#FFFFFF';
   const disk = mix(panel, accent, 0.16);
   // Retain the hue on tinted badges, darkening or lightening only as needed.
   let link = theme.link;
@@ -46,7 +47,7 @@ export function useNordic() {
   return {
     dark, ink, accent, link, button, onAccent, edge, panel, disk,
     background: [mix(theme.bg, accent, 0.025), mix(theme.bg, accent, 0.075)] as const,
-    line: mix(theme.line, accent, 0.12), tile: mix(panel, accent, dark ? .09 : .095),
+    line: mix(theme.line, accent, 0.12), tile: dark ? '#2F3D52' : '#EFF1F5',
     track: mix(panel, accent, dark ? 0.23 : 0.17),
     scrim: rgba(mix('#000000', accent, 0.14), 0.55),
   };
@@ -85,8 +86,8 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
       onPress={showPicker}
       style={({ pressed }) => ({ opacity: disabled ? 0.55 : pressed ? 0.8 : 1, height, flexShrink: 0 })}>
       <LinearGradient colors={[fill,edge]} start={{x:0,y:0}} end={{x:1,y:1}}
-        style={{ flex: 1, borderRadius: 17, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18,justifyContent:'center',gap:12 }}>
-        <T raw testID="start-test-label" style={{ textAlign: 'center', fontFamily: RTL?'Vazirmatn-700':'GSans-700', color: foreground, fontSize: 18, lineHeight: 34 }}>{title}</T>
+        style={{ flex: 1, borderRadius: height/2, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18,justifyContent:'center',gap:12 }}>
+        <T raw testID="start-test-label" style={{ textAlign: 'center', fontFamily: RTL?'Vazirmatn-600':'GSans-500', color: foreground, fontSize: 18, lineHeight: 34 }}>{title}</T>
         <Icon name={!test.randomLeft && !demo ? 'lock' : 'arrowLeft'} color={foreground} size={22} />
       </LinearGradient>
     </Pressable>
@@ -128,7 +129,7 @@ export function NordicStart({ test, height, demo }: { test: NewTest; height: num
           <Pressable testID="confirm-start-test" accessibilityRole="button" disabled={disabled}
             onPress={confirm} style={({pressed})=>({opacity:disabled ? .55 : pressed ? .82 : 1})}>
             <LinearGradient colors={[fill,edge]} start={{x:0,y:0}} end={{x:1,y:1}}
-              style={{minHeight:54,borderRadius:17,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}>
+              style={{minHeight:54,borderRadius:27,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10}}>
               <Icon name={test.randomLeft?'play':'lock'} size={20} color={foreground}/>
               <T raw style={{fontWeight:'700',fontSize:18,color:foreground}}>{title}</T>
             </LinearGradient>
@@ -157,9 +158,9 @@ export function NordicAction({prefix="home",name,label,count,total,onPress,compa
   const c = useNordic();
   const {width} = useWindowDimensions();
   const wide = width >= 900;
-  const font = RTL?'Vazirmatn-700':'GSans-700';
+  const font = RTL?'Vazirmatn-600':'GSans-500';
   const lesson = name === 'learn';
-  const color = name !== 'warning' ? (c.dark?'#80baff':'#0769da') : (c.dark?'#64dfb0':'#008356');
+  const color = name !== 'warning' ? (c.dark?'#80baff':'#366FAE') : (c.dark?'#64dfb0':'#13795E');
   const badge = mix(c.panel,color,c.dark ? .18 : .12);
   const small = !wide && (compact || width < 360);
   const size = small ? 32 : 40;
@@ -168,16 +169,16 @@ export function NordicAction({prefix="home",name,label,count,total,onPress,compa
     <Pressable testID={prefix+'-'+name} accessibilityRole="button" onPress={()=>{tap();onPress();}}
       style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
         flex:1,minWidth:0,justifyContent:'space-between',gap:small?3:5,
-        backgroundColor:pressed?badge:c.panel,borderWidth:1,borderColor:hovered?color:mix(c.panel,c.ink,c.dark ? .21 : .16),
+        backgroundColor:pressed?badge:c.panel,borderWidth:1,borderColor:hovered?color:rgba(c.ink,.04),
         borderRadius:20,paddingHorizontal:small?11:wide?18:14,paddingVertical:small||wide?9:12,
         transform:[{scale:pressed ? .98 : 1}],
       })}>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-start'}}>
-        <View testID={prefix+'-art-'+name} style={{width:size,height:size,borderRadius:size*.29,
+        <View testID={prefix+'-art-'+name} style={{width:size,height:size,borderRadius:size/2,
           alignItems:'center',justifyContent:'center',backgroundColor:badge}}>
           <NordicIcon name={name} color={color} size={small?21:25}/>
         </View>
-        <Icon name="arrowUpRight" size={small?17:20} color={color}/>
+        <Icon name="arrowUpRight" size={small?17:20} color={c.ink}/>
       </View>
       <View style={{gap:small?0:2}}>
         <View style={{flexDirection:'row',direction:'ltr',alignSelf:'flex-start',alignItems:'baseline',gap:5}}>
@@ -188,7 +189,7 @@ export function NordicAction({prefix="home",name,label,count,total,onPress,compa
         <T raw numberOfLines={2} adjustsFontSizeToFit style={{fontFamily:font,fontSize:small?13:wide?17:15,
           lineHeight:small?18:21,color:c.ink}}>{label}</T>
       </View>
-      <View style={{height:small?5:6,marginTop:small?2:4}}>
+      <View style={{height:4,marginTop:small?2:4}}>
         {lesson && <View testID="home-lesson-track" style={{flex:1,borderRadius:6,backgroundColor:badge,overflow:'hidden'}}>
           <View testID="home-lesson-fill" style={{height:'100%',width:`${progress*100}%`,borderRadius:6,backgroundColor:color}}/>
         </View>}

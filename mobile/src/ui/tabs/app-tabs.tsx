@@ -26,14 +26,14 @@ function Bar() {
       boxShadow:'0 2px 20px rgba(15,27,51,0.12)'})}}>
     {TABS.map(t=>{
       const active = path===t.href || (t.href!=='/' && path.startsWith(t.href+'/'));
-      const color = active ? c.link : c.muted;
+      const color = active ? c.panel : c.muted;
       return <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{selected:active}}
         accessibilityLabel={labels[t.name]} testID={'nav-'+t.name}
         onPress={()=>{tap(); if(!active) router.navigate(t.href);}}
         style={({pressed,hovered}:{pressed:boolean;hovered?:boolean})=>({
           ...(c.wide?{paddingHorizontal:17,height:44}:{flex:1,height:54}),flexDirection:c.wide?'row':'column',
           alignItems:'center',justifyContent:'center',gap:c.wide?8:2,borderRadius:c.wide?20:27,
-          backgroundColor:active?c.tile:hovered?c.canvas:'transparent',opacity:pressed?0.65:1})}>
+          backgroundColor:active?c.ink:hovered?c.canvas:'transparent',opacity:pressed?0.65:1})}>
         <NordicIcon name={t.name} active={active} size={c.wide?20:22} color={color} />
         <T raw numberOfLines={1} adjustsFontSizeToFit style={{fontFamily:medium,fontSize:c.wide?15:12,lineHeight:18,color}}>{labels[t.name]}</T>
       </Pressable>;

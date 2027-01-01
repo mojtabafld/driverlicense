@@ -240,6 +240,10 @@ async function checkProgressScale(page, i, ui, expanded = false) {
   assert.notEqual(await line.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   const y = pass.y + pass.height / 2;
   assert.ok(track.height > 0);
+  const point = await page.getByTestId('trend-point-'+i).boundingBox();
+  assert.ok(point.width > bar.width && bar.width <= 2);
+  assert.ok(Math.abs(point.y + point.height / 2 - bar.y) < 1);
+  assert.ok(Math.abs(point.x + point.width / 2 - track.x - track.width / 2) < 1);
   assert.ok(Math.abs(y - (track.y + track.height * 0.2)) < 1);
   assert.ok(Math.abs(bar.height - track.height * 0.5) < 1);
   assert.ok(Math.abs(bar.y - y - track.height * 0.3) < 1);

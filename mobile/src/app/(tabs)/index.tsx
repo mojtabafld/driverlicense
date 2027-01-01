@@ -72,9 +72,9 @@ export default function Home() {
   };
 
   const {wide,compact,room,gap,inner} = c;
-  const gauge = wide ? 274 : Math.min(231,inner*.48,Math.max(143,room*.24));
-  const hero = wide ? Math.min(356,Math.max(286,room*.42)) : Math.round(gauge*.84);
-  const chart = wide ? Math.max(302,Math.min(390,room*.42)) : Math.min(340,Math.max(201,room*.32));
+  const gauge = wide ? 274 : Math.min(231,inner*.48,Math.max(143,room*.225));
+  const hero = wide ? Math.min(356,Math.max(286,room*.42)) : Math.round(gauge*.80);
+  const chart = wide ? Math.max(302,Math.min(390,room*.42)) : Math.min(340,Math.max(195,room*.31));
   const start = <NordicStart height={wide?54:compact?48:56} test={test} demo={tryout?startTryout:undefined}/>;
   const panel = <View testID="home-readiness-card" style={{height:hero,
     justifyContent:'center',alignItems:'center',gap:wide?16:0}}>
@@ -88,9 +88,11 @@ export default function Home() {
     </View>}
     <ScrollView testID="main-page-scroll" style={{flex:1}} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[c.frame,{flexGrow:1,paddingTop:wide?28:4,paddingBottom:wide?28:gap,gap,
-        justifyContent:detail||wide?'flex-start':'space-evenly'}]}>
-      {!detail && panel}
-      {!detail && !wide && start}
+        justifyContent:detail||wide?'flex-start':'space-between'}]}>
+      {!detail && <View style={[c.card,{padding:wide?14:compact?8:10,gap:compact?4:8}]}>
+        {panel}
+        {!wide && start}
+      </View>}
       <View style={{flexDirection:wide&&!detail?'row':'column',gap}}>
         <View testID="home-progress" style={[c.card,{height:detail?(wide?400:320):chart,padding:wide?24:inner<330?11:15,
           ...(wide&&!detail?{flex:1.75}:null)}]}>
@@ -102,7 +104,7 @@ export default function Home() {
           <ActivityList attempts={exams} limit={3} title="آخرین آزمون‌ها" allHref="/history"/>
         </> : (
           <View style={{flexDirection:wide?'column':'row',gap:wide?gap:12,
-            ...(wide?{flex:1}:{minHeight:compact?116:Math.min(155,room*.188)})}}>
+            ...(wide?{flex:1}:{minHeight:compact?116:Math.min(155,room*.176)})}}>
             <NordicAction compact={compact} name="learn" count={finished} total={PROVE_BANK ? bank?.tests.length : lessons.length} label={copy('Continue lesson','ادامهٔ درس','Fortsæt lektion')} onPress={resume}/>
             <NordicAction compact={compact} name="warning" label={copy('Review mistakes','مرور اشتباهات','Gennemgå fejl')} count={mistakeIds(attempts).length} onPress={()=>router.push('/mistakes')}/>
           </View>
