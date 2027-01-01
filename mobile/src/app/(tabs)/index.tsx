@@ -92,7 +92,7 @@ export default function Home() {
       {!detail && <View style={[c.card,{padding:wide?14:compact?8:10,gap:compact?4:8}]}>
         {panel}
         {!wide && start}
-      </View>
+      </View>}
       <View style={{flexDirection:wide&&!detail?'row':'column',gap}}>
         <View testID="home-progress" style={[c.card,{height:detail?(wide?400:320):chart,padding:wide?24:inner<330?11:15,
           ...(wide&&!detail?{flex:1.75}:null)}]}>
