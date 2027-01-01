@@ -99,7 +99,7 @@ jobs:
         run: echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
       - name: Cached signing key
         if: env.HAS_KEY != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.teoriprove-key
           key: teoriprove-android-key-v1
