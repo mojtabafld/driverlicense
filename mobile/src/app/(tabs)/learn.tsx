@@ -25,7 +25,7 @@ import { StudyArt } from '@/ui/study-art';
 import { Card, RoundIcon, T, tap } from '@/ui/kit';
 import { iconOf } from '@/ui/home-knowledge';
 import { SearchBox } from '@/ui/search-box';
-import { CardWash, type ServiceItem } from '@/ui/service-carousel';
+import type { ServiceItem } from '@/ui/service-carousel';
 import { useColors, useIsDark } from '@/ui/theme';
 import { mix, rgba } from '@/ui/palette';
 
@@ -115,13 +115,13 @@ function LearnSections({ search }: { search: ReactNode }) {
   const next = lessons.find(l=>!done[l.id]);
   const gap = s.wide?16:12;
   const columns = s.wide?4:2;
-  const heading = {fontFamily:bold,fontSize:s.wide?23:20,lineHeight:30};
+  const heading = {fontFamily:medium,fontSize:s.wide?23:20,lineHeight:30};
   return (
     <View style={{gap:s.wide?24:18}}>
       {search}
       <Pressable testID="course-resume" accessibilityRole="button"
         onPress={()=>{tap();if(next)router.push({pathname:'/course-lesson',params:{id:next.id}});else router.push('/course');}}
-        style={({pressed})=>({...s.card,backgroundColor:s.tile,padding:s.wide?26:16,flexDirection:'row',
+        style={({pressed})=>({...s.card,backgroundColor:s.panel,padding:s.wide?26:16,flexDirection:'row',
           gap:s.wide?24:12,alignItems:'center',opacity:pressed?.8:1})}>
         <StudyArt name="learn" size={s.wide?94:s.width<360?48:64}/>
         <View style={{flex:1,gap:6}}>
@@ -146,9 +146,8 @@ function LearnSections({ search }: { search: ReactNode }) {
               style={({pressed})=>({width:Math.floor((s.inner-gap*(columns-1))/columns),minHeight:s.wide?138:110,
                 borderRadius:24,overflow:'hidden',alignItems:'center',justifyContent:'center',gap:8,
                 padding:12,backgroundColor:s.panel,opacity:pressed?.8:1})}>
-              <CardWash tone={(['blue','purple','green','amber'] as const)[i]}/>
               <View style={{position:'absolute',top:12,end:12}}><Icon name="arrowUpRight" color={s.ink} size={16}/></View>
-              <View style={{zIndex:1}}><Icon name={g.icon} color={s.ink} size={s.wide?47:38}/></View>
+              <View style={{padding:11,borderRadius:24,backgroundColor:s.tile}}><Icon name={g.icon} color={s.dark?s.ink:['#426DA2','#202B3D','#13795E','#CD442A'][i]} size={s.wide?32:26}/></View>
               <T style={{fontFamily:medium,textAlign:'center',fontSize:s.wide?17:15,lineHeight:22}}>{g.title}</T>
             </Pressable>)}
         </View>
@@ -168,7 +167,7 @@ function LearnSections({ search }: { search: ReactNode }) {
               onPress={()=>{tap();router.push({pathname:'/course-lesson',params:{id:lesson.id}});}}
               style={({pressed})=>({...s.card,width:s.wide?Math.floor((s.inner-gap)/2):'100%',
                 flexDirection:'row',alignItems:'center',gap:13,padding:16,opacity:pressed?.8:1})}>
-              <View style={{padding:11,backgroundColor:s.tile,borderRadius:15}}>
+              <View style={{padding:11,backgroundColor:s.tile,borderRadius:25}}>
                 <Icon name={CHAPTER_ICON[ch.id] ?? iconOf(ch.title)} size={25} color={s.link}/>
               </View>
               <View style={{flex:1,gap:3}}>

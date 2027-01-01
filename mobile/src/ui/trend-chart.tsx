@@ -17,7 +17,7 @@ const RANGES: { id: Range; label: () => string }[] = [
   { id: 'week', label: () => tr('هفته') },
   { id: 'month', label: () => tr('ماه') },
 ];
-const PASS = 0.8, DAY = 864e5, DATE_H = 18, SCORE_H = 28;
+const PASS = 0.8, DAY = 864e5, DATE_H = 27, SCORE_H = 28;
 const WEB = Platform.OS === 'web';
 // the day of the month in Copenhagen, under a bar
 const dayOf = (at: number) => Number(new Date(at).toLocaleDateString('en-GB', { timeZone: 'Europe/Copenhagen', day: 'numeric' }));
@@ -48,14 +48,17 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
   const tint = (a: number) => rgba(mix(text, c.link, 0.45), a);
   const { w: width, h } = box;
   const gutter = 34, w = Math.max(0, width - gutter);
-  const scoreSpace = expanded === false ? 0 : SCORE_H;
+  const scoreSpace = expanded === false ? 6 : SCORE_H;
   const barH = Math.max(20, h - DATE_H - scoreSpace);
   const colW = w / Math.max(1, n);
-  const barW = Math.min(width>480?32:22, colW * 0.72);
+  const dot = Math.min(10, colW * .54);
+  const daySize = Math.min(24, Math.max(19, colW * .85));
+  const navy = dark ? '#E5EDFA' : '#202B3D';
+  const inverse = dark ? '#152031' : '#FFFFFF';
   // The bars and pass line share the same scale. Scores and dates sit outside the plot.
   const heightOf = (v: number) => barH * v;
   const passY = scoreSpace + barH - heightOf(PASS);
-  const showScores = scoreSpace > 0 && colW >= 23;
+  const showScores = expanded !== false && colW >= 23;
   // (a label under every bar while they fit, else every few)
   const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 22))));
 
@@ -81,17 +84,17 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
           <Pressable testID={expanded ? 'close-progress' : 'expand-progress'} accessibilityRole="button"
             accessibilityState={{ expanded }} hitSlop={6} onPress={() => { tap(); onToggle?.(); }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-            <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ok, opacity: pulse }} />
-            <T numberOfLines={1} style={{ fontSize: width < 305 ? 14 : compact?17:21, lineHeight: 26, fontFamily:bold, color: text, flexShrink: 1, ...title }}>پیشرفت</T>
+            <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#E64930', opacity: pulse }} />
+            <T numberOfLines={1} style={{ fontSize: width < 305 ? 14 : compact?17:21, lineHeight: 26, fontFamily:medium, color: navy, flexShrink: 1, ...title }}>پیشرفت</T>
             {(width>=330 || expanded) && <Icon name={expanded?'xmark':'arrowUpRight'} color={c.muted} size={16}/>}
           </Pressable>
-          <View style={{ flexDirection: 'row', gap: 1, backgroundColor:mix(c.surface,c.accent,dark?.12:.065),padding:3,borderRadius:14 }}>
+          <View style={{ flexDirection: 'row', gap: 3, paddingVertical:3 }}>
             {RANGES.map(r => {
               const sel = r.id === range;
               return (
                 <Pressable testID={'trend-'+r.id} key={r.id} onPress={() => { tap(); setRange(r.id); setNow(Date.now()); setPick(null); }} accessibilityRole="button" accessibilityState={{ selected: sel }} hitSlop={{top:5,bottom:5,left:0,right:0}}
-                  style={{borderRadius:11,paddingVertical:4,paddingHorizontal:width<305?5:compact?7:13,backgroundColor:sel?c.surface:'transparent'}}>
-                  <T raw numberOfLines={1} style={{ fontSize: width < 305 ? 10.5 : compact?12:14, lineHeight: 18, fontFamily: sel ? bold : medium, textTransform: RTL ? 'none' : 'capitalize', color: sel ? c.link : c.muted }}>{r.label()}</T>
+                  style={{borderRadius:18,paddingVertical:4,paddingHorizontal:width<305?5:compact?7:13,backgroundColor:sel?navy:tint(.07)}}>
+                  <T raw numberOfLines={1} style={{ fontSize: width < 305 ? 10.5 : compact?12:14, lineHeight: 18, fontFamily: sel ? bold : medium, textTransform: RTL ? 'none' : 'capitalize', color: sel ? inverse : navy }}>{r.label()}</T>
                 </Pressable>
               );
             })}
@@ -141,21 +144,27 @@ export function TrendChart({ attempts, minH, compact, onOpen, title, big: bigSiz
                     style={{position:'absolute', top:3, width:colW, textAlign:'center', lineHeight:18,
                       fontFamily:active?bold:medium, fontSize:colW<27?9:colW<33?10:compact?11:12,
                       color:active?c.link:c.muted}}>{label}</T>}
-                  <View testID={`trend-track-${i}`} style={{position:'absolute', top:scoreSpace, height:barH,
-                    width:barW, borderRadius:barW/2, backgroundColor:tint(dark?0.12:0.065)}}>
-                    <View testID={`trend-bar-${i}`} style={{position:'absolute', bottom:0, width:barW,
-                      height:heightOf(value), borderRadius:barW/2,
-                      backgroundColor:active?c.link:near?tint(0.32):picked?tint(0.2):tint(0.38)}}/>
+                  <View testID={`trend-track-${i}`} style={{position:'absolute', top:scoreSpace, height:barH,alignItems:'center',
+                    width:Math.min(30,colW*.92), borderRadius:16, backgroundColor:active?tint(.065):'transparent'}}>
+                    <View testID={`trend-bar-${i}`} style={{position:'absolute', bottom:0, width:Math.min(2,colW*.3),
+                      height:heightOf(value), alignSelf:'center', alignItems:'center',
+                      backgroundColor:active?navy:tint(near ? .55 : .32)}}>
+                      <View testID={`trend-point-${i}`} style={{position:'absolute',top:-dot/2,width:dot,height:dot,borderRadius:dot/2,
+                        backgroundColor:active?navy:dark?'#93BEF2':'#7DA5D4'}}/>
+                    </View>
                   </View>
                   {i % every === (n - 1) % every ? (
-                    <T raw numberOfLines={1} style={{ position:'absolute', bottom:0, fontSize:compact?10:12, lineHeight:14,
-                      fontWeight:'500', color:active?text:c.muted, width:30, textAlign:'center' }}>{faNum(dayOf(a.at))}</T>
+                    <View style={{position:'absolute',bottom:0,width:daySize,height:daySize,borderRadius:daySize/2,
+                      alignItems:'center',justifyContent:'center',backgroundColor:active?navy:tint(.1)}}>
+                      <T raw numberOfLines={1} style={{fontSize:compact?10:11,lineHeight:14,fontFamily:medium,
+                        color:active?inverse:navy}}>{faNum(dayOf(a.at))}</T>
+                    </View>
                   ) : null}
                 </Pressable>
               );
             })}
             {/* Dense ranges have room for just the selected score. */}
-            {scoreSpace > 0 && !showScores && <View pointerEvents="none" style={{position:'absolute', top:0,
+            {expanded !== false && !showScores && <View pointerEvents="none" style={{position:'absolute', top:0,
               left:Math.max(0, Math.min(w-50, (at+0.5)*colW-25)), width:50, alignItems:'center'}}>
               <T raw testID={`trend-score-${at}`} numberOfLines={1} style={{fontSize:12, lineHeight:22, fontFamily:bold,
                 color:c.link}}>{pctStr(scores[at])}</T>

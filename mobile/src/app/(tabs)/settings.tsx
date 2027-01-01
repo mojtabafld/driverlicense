@@ -40,7 +40,7 @@ function Group({ title, children, gap = 4 }: { title?: string; children: React.R
 // A row's icon: on the main site a plain line icon in the primary, as the tiles'; /app keeps its tile.
 function RowIcon({ name, size = 34, color }: { name: IconName; size?: number; color?: string }) {
   const s = useStudio();
-  return PROVE_PICS ? <DashboardIcon name={name} size={size} color={color} /> : <View style={{ width: 38, height:38, borderRadius:13, justifyContent:'center', alignItems:'center', backgroundColor:s.tile }}><Icon name={name} size={21} color={color ?? s.link} /></View>;
+  return PROVE_PICS ? <DashboardIcon name={name} size={size} color={color} /> : <View style={{ width: 38, height:38, borderRadius:19, justifyContent:'center', alignItems:'center', backgroundColor:s.tile }}><Icon name={name} size={21} color={color ?? s.ink} /></View>;
 }
 
 function Row({ title, sub, right, icon }: { title: string; sub?: string; right: React.ReactNode; icon?: IconName }) {
@@ -125,7 +125,7 @@ export default function Settings() {
         cancel="ماندن" ok={UI_LANG === 'fa' ? 'خروج' : fmt('خروج از حساب')} okIcon="exit" onCancel={() => setAskOut(false)} onOk={() => { setAskOut(false); logout(); }} />
       <View style={{flexDirection:studio.wide?'row':'column',gap:studio.gap}}>
       <View style={{gap:studio.gap,...(studio.wide?{flex:1}:null)}}>
-      <View testID="settings-profile" style={{...studio.card,gap:16,padding:20,backgroundColor:studio.tile}}>
+      <View testID="settings-profile" style={{...studio.card,gap:16,padding:20,backgroundColor:studio.panel}}>
       <View style={{ alignItems: 'center', gap: 12, paddingTop: 6, paddingBottom: 4 }}>
         {!guest ? <Pressable onPress={() => { tap(); router.push('/account'); }} accessibilityRole="button" accessibilityLabel="حساب کاربری"
           style={({ pressed }) => ({ position: 'absolute', top: 0, ...physical({ right: 0 }), opacity: pressed ? 0.7 : 1 })}>

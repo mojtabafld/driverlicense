@@ -7,7 +7,7 @@ import { RTL } from '@/lib/i18n';
 import { T, useTopOnFocus } from './kit';
 import { direction, useNordic } from './nordic';
 import { PageScroll } from './page-scroll';
-import { mix, rgba } from './palette';
+import { rgba } from './palette';
 import { TAB_BAR_H } from './tabs/tab-look';
 import { useColors } from './theme';
 
@@ -27,26 +27,26 @@ export function useStudio() {
   const room = height - top - bottom;
   const compact = room < 650;
   const maxWidth = wide ? MAX_PAGE : 640;
-  const canvas = mix(n.dark ? '#0c111b' : '#f5f7fb', n.accent, n.dark ? 0.035 : 0.022);
+  const canvas = n.dark ? '#111927' : '#E7EBF0';
   const hair = rgba(n.ink, n.dark ? 0.105 : 0.075);
-  const card = {backgroundColor:n.panel, borderRadius:20, borderWidth:1, borderColor:hair,
-    boxShadow: n.dark ? '0 6px 18px rgba(0,0,0,0.12)' : '0 4px 16px rgba(39,53,81,0.045)'};
+  const card = {backgroundColor:n.panel, borderRadius:28, borderWidth:0, borderColor:hair,
+    boxShadow: n.dark ? '0 6px 18px rgba(0,0,0,0.12)' : '0 8px 22px rgba(33,48,70,0.045)'};
   const frame = {width:'100%', maxWidth, alignSelf:'center', paddingHorizontal:pad} as const;
-  const headerActions = {flexDirection:'row',alignItems:'center',backgroundColor:n.panel,borderWidth:1,borderColor:hair,borderRadius:24} as const;
+  const headerActions = {flexDirection:'row',alignItems:'center',backgroundColor:n.panel,borderRadius:24} as const;
   return {...n, headerActions, width, height, ins, wide, compact, pad, frame, room, top, bottom, dockInset, canvas, hair, card,
-    inner:Math.min(width,maxWidth)-pad*2, muted:theme.muted, gap:wide ? 20 : compact ? 10 : 14};
+    inner:Math.min(width,maxWidth)-pad*2, muted:n.dark ? theme.muted : '#596579', gap:wide ? 20 : compact ? 10 : 14};
 }
 
 export function Wordmark({small = false}:{small?:boolean}) {
   const c = useNordic(), size = small ? 32 : 39;
   return <View accessible accessibilityLabel="TeoriPro" style={{flexDirection:'row', direction:'ltr', alignItems:'center', gap:9}}>
-    <LinearGradient colors={[c.button,c.edge]} start={{x:0,y:0}} end={{x:1,y:1}}
-      style={{width:size,height:size,borderRadius:size*.33,alignItems:'center',justifyContent:'center'}}>
-      <Svg width={size*.78} height={size*.78} viewBox="0 0 32 32" fill={c.onAccent}>
+    <LinearGradient colors={['#EF5538','#D94128']} start={{x:0,y:0}} end={{x:1,y:1}}
+      style={{width:size,height:size,borderRadius:size/2,alignItems:'center',justifyContent:'center'}}>
+      <Svg width={size*.78} height={size*.78} viewBox="0 0 32 32" fill="#FFFFFF">
         <Path d="M1 25L12 6H15L9 25ZM17 6H20L31 25H23ZM15.5 10H16.5L17 14H15ZM15 17H17L18 24H14Z"/>
       </Svg>
     </LinearGradient>
-    <T raw keepDa style={{fontFamily:'GSans-700',fontSize:small?23:27,lineHeight:34,letterSpacing:-1,writingDirection:'ltr',color:c.ink}}>Teori<T raw style={{fontFamily:'GSans-700',fontSize:small?23:27,lineHeight:34,color:c.link}}>Pro</T></T>
+    <T raw keepDa style={{fontFamily:'GSans-600',fontSize:small?21:25,lineHeight:34,letterSpacing:-1,writingDirection:'ltr',color:c.ink}}>Teori<T raw style={{fontFamily:'GSans-600',fontSize:small?21:25,lineHeight:34,color:c.ink}}>Pro</T></T>
   </View>;
 }
 
@@ -57,7 +57,7 @@ export function TabPage({title, actions, children, onScrollY, headerContent, fil
   return <View testID={id} style={{flex:1,paddingTop:s.top,backgroundColor:s.canvas,direction}}>
     <View testID="main-page-header" style={[s.frame,{minHeight:s.wide?88:68,flexDirection:'row',gap:10,alignItems:'center',justifyContent:'space-between'}]}>
       <View style={{flex:1,minWidth:0}}>
-        {headerContent ?? <T accessibilityRole="header" raw style={{fontFamily:bold,fontSize:s.wide?32:26,lineHeight:42,letterSpacing:RTL?0:-.8}}>{title}</T>}
+        {headerContent ?? <T accessibilityRole="header" raw style={{fontFamily:RTL?'Vazirmatn-500':'GSans-400',fontSize:s.wide?34:28,lineHeight:42,letterSpacing:RTL?0:-.8}}>{title}</T>}
       </View>
       {actions && <View style={s.headerActions}>{actions}</View>}
     </View>

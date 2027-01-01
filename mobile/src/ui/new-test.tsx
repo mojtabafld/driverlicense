@@ -77,10 +77,10 @@ function Progress({ answered, total, right, wrong, level = 0 }: { answered: numb
   const { attempts } = useApp();
   const tests = attempts.filter(a => a.mode !== 'lesson').length, mistakes = mistakeIds(attempts).length;
   const {wide, gap} = nordic;
-  const colors = [c.ok, c.bad, nordic.track];
+  const colors = [nordic.dark?'#8CB8E9':'#6090C6', nordic.dark?'#FF8066':'#E44B2F', nordic.track];
   const counts = [right, wrong, left];
   const labels = ['درست', 'اشتباه', 'جواب‌نداده'];
-  const numberFont = RTL ? 'Vazirmatn-700' : 'GSans-700';
+  const numberFont = RTL ? 'Vazirmatn-600' : 'GSans-500';
   return (
     <View style={{gap,flexGrow:1}}>
       <View style={{flexDirection:wide?'row':'column',gap,flexGrow:1}}>
@@ -99,15 +99,15 @@ function Progress({ answered, total, right, wrong, level = 0 }: { answered: numb
           <T style={{ fontSize: 14, lineHeight: 22, color: c.muted }}>{t('{0} از {1} سؤال', faNum(answered), faNum(total))}</T>
         </View>
         <View testID="exam-progress-bar" accessibilityRole="progressbar" accessibilityLabel={tr('پیشرفت شما')} accessibilityValue={{ min: 0, max: total, now: answered }} aria-valuemin={0} aria-valuemax={total} aria-valuenow={answered}
-          style={{ flexDirection: 'row', height: level >= 3 ? 12 : 16, gap: 4, borderRadius: 8, overflow: 'hidden' }}>
+          style={{ flexDirection: 'row', height: level >= 3 ? 5 : 7, gap: 4, borderRadius: 8, overflow: 'hidden' }}>
           {counts.map((n, i) => n ? <View key={labels[i]} testID={`exam-progress-segment-${i}`} style={{ flexGrow: n, flexBasis: 0, minWidth: 0, borderRadius: 6, backgroundColor: colors[i] }} /> : null)}
         </View>
         <View testID="exam-answer-counts" style={{ flexDirection: 'row', gap: 8 }}>
-          {counts.map((n, i) => <View key={labels[i]} testID={`exam-count-${i}`} style={{ flex: 1, minWidth: 0, gap: 3, borderRadius:14, backgroundColor:nordic.canvas, padding:wide?12:7 }}>
-            <T raw style={{ fontSize: 22, lineHeight: 30, fontFamily: numberFont }}>{faNum(n)}</T>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors[i] }} />
-              <T style={{ flexShrink: 1, fontSize: 12, lineHeight: 18, color: c.muted }}>{labels[i]}</T>
+          {counts.map((n, i) => <View key={labels[i]} testID={`exam-count-${i}`} style={{ flex: 1, minWidth: 0, gap:3, borderStartWidth:2, borderColor:colors[i], paddingStart:wide?12:7 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit style={{fontSize:12,lineHeight:18,color:nordic.muted}}>{labels[i]}</T>
+            <T raw style={{fontSize:24,lineHeight:30,fontFamily:numberFont,color:nordic.ink}}>{faNum(n)}</T>
+            <View accessible={false} style={{flexDirection:'row',justifyContent:'space-between',marginTop:3}}>
+              {Array.from({length:10},(_,tick)=><View key={tick} style={{height:level>=3?9:16,width:2,backgroundColor:colors[i]}}/>)}
             </View>
           </View>)}
         </View>
